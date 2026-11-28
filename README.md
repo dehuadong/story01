@@ -4,7 +4,7 @@
 
 ## 技能
 
-- [历史案件故事与剧本创作技能](skills/historical-case-screenwriting/SKILL.md)：从史料取材、原案拆解到案件设计、分集、剧本与审查的完整工作流。
+- [历史案件故事与剧本创作技能](.agents/skills/historical-case-screenwriting/SKILL.md)：从史料取材、原案拆解到案件设计、分集、剧本与审查的完整工作流。
 
 ## 当前创作项目
 
