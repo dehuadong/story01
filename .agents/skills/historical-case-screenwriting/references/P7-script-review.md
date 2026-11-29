@@ -7,6 +7,7 @@
 
 - [审查报告模板](../templates/review-report.md)
 - [叙事信息类型与编号规范](narrative-information.md)
+- [叙事台账模板](../templates/narrative-ledger.md)
 - [定稿规范（仅进入定稿时读取）](finalization.md)
 
 ## 审查维度
