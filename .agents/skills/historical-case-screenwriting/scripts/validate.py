@@ -1,0 +1,348 @@
+#!/usr/bin/env python3
+"""零第三方依赖的历史案件剧本项目验证器（Python 3.11+）。"""
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+import tomllib
+from dataclasses import dataclass, field
+from pathlib import Path
+
+STAGES = [f"P{i}" for i in range(8)]
+STAGE_STATUS = {"NOT_STARTED", "IN_PROGRESS", "REVIEW", "COMPLETE", "BLOCKED"}
+APPROVAL_STATUS = {"PENDING", "CONFIRMED", "REVIEW", "REJECTED"}
+NARRATIVE_STATUS = {"PLANNED", "SEEDED", "ACTIVE", "PARTIAL", "PAID_OFF", "DEFERRED", "DROPPED", "OPEN"}
+ROOT = Path.cwd()
+
+
+@dataclass
+class Result:
+    name: str
+    errors: list[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
+
+    @property
+    def ok(self) -> bool:
+        return not self.errors
+
+    def emit(self) -> int:
+        for item in self.errors:
+            print(f"FAIL  {item}", file=sys.stderr)
+        for item in self.warnings:
+            print(f"WARN  {item}", file=sys.stderr)
+        state = "FAIL" if self.errors else "PASS WITH WARNING" if self.warnings else "PASS"
+        print(f"{self.name}: {state} ({len(self.errors)} errors, {len(self.warnings)} warnings)")
+        return 1 if self.errors else 0
+
+
+def read_text(path: Path) -> str:
+    return path.read_text(encoding="utf-8")
+
+
+def load_toml(path: Path) -> dict:
+    with path.open("rb") as stream:
+        return tomllib.load(stream)
+
+
+def unit_dir(unit: str = "001", root: Path = ROOT) -> Path:
+    units = root / "units"
+    prefix = str(unit).zfill(3) + "-"
+    matches = sorted(p for p in units.iterdir() if p.is_dir() and p.name.startswith(prefix)) if units.exists() else []
+    if len(matches) != 1:
+        raise ValueError(f"单元编号 {unit} 应匹配一个目录，实际匹配 {len(matches)}")
+    return matches[0]
+
+
+def validate_config(root: Path = ROOT) -> Result:
+    result = Result("项目与单元配置验证")
+    project_file = root / "project/project-config.toml"
+    if not project_file.is_file():
+        result.errors.append("缺少 project/project-config.toml")
+        return result
+    try:
+        project = load_toml(project_file)
+        if project.get("schema_version") != 1:
+            result.errors.append("project schema_version 必须为 1")
+        p = project.get("project", {})
+        if not p.get("id") or not p.get("unit_root"):
+            result.errors.append("project.id / project.unit_root 必填")
+        if project.get("conventions", {}).get("stages") != STAGES:
+            result.errors.append("项目阶段必须严格为 P0—P7")
+        unit_root = root / p.get("unit_root", "units")
+        for directory in sorted(x for x in unit_root.iterdir() if x.is_dir()) if unit_root.exists() else []:
+            config_file = directory / "unit-config.toml"
+            if not config_file.is_file():
+                result.warnings.append(f"单元缺少配置：{config_file.relative_to(root)}")
+                continue
+            u = load_toml(config_file)
+            if u.get("schema_version") != 1:
+                result.errors.append(f"{config_file.relative_to(root)} schema_version 必须为 1")
+            current = u.get("workflow", {}).get("current_stage")
+            if current not in STAGES:
+                result.errors.append(f"{config_file.relative_to(root)} current_stage 必须为 P0—P7")
+            for stage in STAGES:
+                status = u.get("workflow", {}).get("stage_status", {}).get(stage)
+                if status not in STAGE_STATUS:
+                    result.errors.append(f"{config_file.relative_to(root)} 阶段状态非法：{stage}")
+                approval = u.get("approval", {}).get(stage)
+                if not approval or approval.get("status") not in APPROVAL_STATUS:
+                    result.errors.append(f"{config_file.relative_to(root)} 缺少/非法审批记录：{stage}")
+                artifact = approval.get("artifact") if approval else None
+                if artifact and not (directory / artifact).exists():
+                    result.warnings.append(f"{config_file.relative_to(root)} 审批引用文件不存在：{artifact}")
+            for key, value in u.get("paths", {}).items():
+                if not isinstance(value, str) or not value:
+                    result.errors.append(f"{config_file.relative_to(root)} paths.{key} 必须为非空相对路径")
+                elif not (directory / value).exists():
+                    result.warnings.append(f"{config_file.relative_to(root)} 声明的路径尚不存在：{value}")
+            fmt = u.get("unit", {}).get("format", {})
+            for key in ("total_episodes", "episode_duration_minutes"):
+                value = fmt.get(key, 0)
+                if value is not None and (not isinstance(value, (int, float)) or value < 0):
+                    result.errors.append(f"{config_file.relative_to(root)} {key} 必须为非负数或 null")
+    except (OSError, tomllib.TOMLDecodeError, ValueError) as exc:
+        result.errors.append(f"配置解析/验证失败：{exc}")
+    return result
+
+
+def validate_stage(unit: str, stage: str, root: Path = ROOT) -> Result:
+    result = Result(f"阶段 {stage} 验证")
+    if stage not in STAGES:
+        result.errors.append("必须指定 --stage P0—P7")
+        return result
+    try:
+        base = unit_dir(unit, root)
+        config = base / "unit-config.toml"
+        if not config.is_file():
+            result.errors.append("缺少 unit-config.toml")
+            return result
+        u = load_toml(config)
+        required = {
+            "P0": ["source/原案资料.md"], "P1": ["source/原案资料.md"],
+            "P2": ["source/原案资料.md"], "P3": ["case/案件真实经过.md", "case/证据矩阵.md"],
+            "P4": ["outline/故事纲要.md", "outline/叙事信息台账.md"],
+            "P5": ["outline/全剧结构.md", "outline/分集纲要"],
+            "P6": ["scripts"], "P7": ["reviews"],
+        }[stage]
+        for item in required:
+            if not (base / item).exists():
+                result.errors.append(f"{stage} 缺少产物：{item}")
+        workflow = u.get("workflow", {})
+        if stage != workflow.get("current_stage"):
+            result.warnings.append(f"配置当前阶段为 {workflow.get('current_stage')}，本次验证 {stage}")
+        if workflow.get("stage_status", {}).get(stage) in {"NOT_STARTED", "BLOCKED"}:
+            result.errors.append("阶段状态不允许交付")
+        if stage == "P6" and u.get("approval", {}).get("P5", {}).get("status") != "CONFIRMED":
+            result.errors.append("P6 正式剧本创作前，P5 全剧结构/分集规划必须先获作者确认")
+        if stage == "P7" and u.get("approval", {}).get("P6", {}).get("status") not in {"REVIEW", "CONFIRMED"}:
+            result.errors.append("P7 审查前，P6 剧本必须至少进入 REVIEW")
+    except (OSError, ValueError, tomllib.TOMLDecodeError) as exc:
+        result.errors.append(str(exc))
+    return result
+
+
+def validate_evidence(unit: str, root: Path = ROOT) -> Result:
+    result = Result("证据矩阵验证")
+    try:
+        source = read_text(unit_dir(unit, root) / "case/证据矩阵.md")
+        lines = source.splitlines()
+        declared = [m.group(1) for line in lines if (m := re.match(r"^\|\s*((?:EV|CL|PF)\d{3,})\s*\|", line))]
+        seen = set()
+        for identifier in declared:
+            if identifier in seen:
+                result.errors.append(f"编号重复：{identifier}")
+            seen.add(identifier)
+        header = next((line for line in lines if line.startswith("|") and re.search(r"EV|证据", line)), "")
+        if not re.search(r"来源|取得", header):
+            result.warnings.append("证据表头未包含来源/取得过程字段")
+        if not re.search(r"不能单独证明|局限|证明范围", header):
+            result.warnings.append("证据表头未包含证明边界/局限字段")
+        evidence_rows = [line for line in lines if re.match(r"^\|\s*EV\d{3,}\s*\|", line)]
+        if not evidence_rows:
+            result.errors.append("未找到 EV 条目")
+        for line in evidence_rows:
+            cells = [cell.strip() for cell in line.split("|") if cell.strip()]
+            identifier = cells[0]
+            if len(cells) < 5:
+                result.warnings.append(f"{identifier} 字段数量不足，需补充来源、证明范围和局限")
+            elif not cells[4]:
+                result.warnings.append(f"{identifier} 未填写证明边界/局限")
+            if cells and re.search(r"待设计|待查|待取得|PLANNED", cells[-1]):
+                result.warnings.append(f"{identifier} 尚待取得/设计，不能视为已取得证据")
+        if "不能单独证明" not in source and "证明边界" not in source:
+            result.warnings.append("需补充证据证明边界")
+        if "线索" not in source or "待证明" not in source:
+            result.warnings.append("旧版矩阵未完全区分 CL、EV 与待证明命题；兼容检查不代表迁移完成")
+        result.warnings.append("证据是否足以支持特定结论、是否存在越权推断，必须由人工/P7审查；脚本只检查字段和可识别结构")
+    except (OSError, ValueError) as exc:
+        result.errors.append(str(exc))
+    return result
+
+
+def validate_narrative(unit: str, through_episode: str | None = None, root: Path = ROOT) -> Result:
+    result = Result("叙事台账验证")
+    current_match = re.fullmatch(r"EP0*(\d+)", (through_episode or "").upper())
+    current = int(current_match.group(1)) if current_match else 0
+    if through_episode and not current:
+        result.errors.append("--through-episode 格式应为 EP001")
+        return result
+    try:
+        source = read_text(unit_dir(unit, root) / "outline/叙事信息台账.md")
+        rows = [line for line in source.splitlines() if re.match(r"^\|\s*(?:N|H|FB|P|O)\d{3,}\s*\|", line)]
+        seen = set()
+        for line in rows:
+            cells = [cell.strip() for cell in line.split("|") if cell.strip()]
+            if len(cells) < 11:
+                result.warnings.append(f"{cells[0] if cells else '叙事条目'} 字段不足 11 列")
+                continue
+            identifier, status, plan = cells[0], cells[-1], cells[7]
+            if identifier in seen:
+                result.errors.append(f"叙事编号重复：{identifier}")
+            seen.add(identifier)
+            if status not in NARRATIVE_STATUS:
+                result.errors.append(f"{identifier} 状态非法：{status}")
+            if status in {"DEFERRED", "DROPPED"} and not re.search(r"延期|废弃|原因|待规划", line):
+                result.warnings.append(f"{identifier} 应记录延期/废弃原因")
+            target_match = re.search(r"EP0*(\d+)", plan)
+            target = int(target_match.group(1)) if target_match else 0
+            flexible = bool(re.search(r"或后续|待规划|后续调查集", plan))
+            if current and target and target < current and not flexible and status not in {"PAID_OFF", "DEFERRED", "DROPPED"}:
+                result.errors.append(f"{identifier} 已超过计划回收集 EP{target:03d}，当前检查至 {through_episode.upper()}，尚未回收或延期")
+            if current and target == current and status not in {"PAID_OFF", "DEFERRED", "DROPPED"}:
+                result.warnings.append(f"{identifier} 计划在当前集兑现，需确认本集实际是否完成")
+        if not rows:
+            result.errors.append("台账无条目")
+        if "知情边界" not in source or "计划推进/回收" not in source:
+            result.warnings.append("缺少知情边界或回收计划字段")
+    except (OSError, ValueError) as exc:
+        result.errors.append(str(exc))
+    return result
+
+
+def canonical_scene(identifier: str) -> str:
+    match = re.match(r"^EP0*(\d+)-SC0*(\d+)$", identifier)
+    return f"EP{int(match.group(1)):03d}-SC{int(match.group(2)):03d}" if match else identifier
+
+
+def episode_files(base: Path, folder: str, episode: str) -> list[Path]:
+    directory = base / folder
+    return sorted(p for p in directory.iterdir() if p.is_file() and p.name.startswith(episode + "-") and p.suffix == ".md") if directory.is_dir() else []
+
+
+def validate_episode(unit: str, episode: str, root: Path = ROOT) -> Result:
+    result = Result(f"{episode} 单集结构验证")
+    ep = episode.upper()
+    if not re.fullmatch(r"EP\d{2,3}", ep):
+        result.errors.append("--episode 格式应为 EP002")
+        return result
+    try:
+        base = unit_dir(unit, root)
+        scripts = episode_files(base, "scripts", ep)
+        plans = episode_files(base, "outline/分集纲要", ep)
+        if len(scripts) != 1:
+            result.errors.append(f"{ep} 剧本应有且仅有一份，实际 {len(scripts)}")
+        if len(plans) != 1:
+            result.errors.append(f"{ep} 分集纲要应有且仅有一份，实际 {len(plans)}")
+        if len(scripts) == 1 and len(plans) == 1:
+            script, plan = read_text(scripts[0]), read_text(plans[0])
+            scene_pattern = re.compile(r"^###\s+(EP\d+-SC\d+)", re.M)
+            scenes = [canonical_scene(m.group(1)) for m in scene_pattern.finditer(script)]
+            planned = [canonical_scene(m.group(1)) for m in scene_pattern.finditer(plan)]
+            if not scenes:
+                result.errors.append("剧本无可识别场次标题")
+            if len(set(scenes)) != len(scenes):
+                result.errors.append("剧本场次编号重复")
+            missing = [item for item in dict.fromkeys(planned) if item not in scenes]
+            if missing:
+                result.errors.append("剧本遗漏分集纲要场次：" + ", ".join(missing))
+            extras = [item for item in scenes if item not in planned]
+            if extras:
+                result.warnings.append("剧本存在分集纲要未列出的扩展场次：" + ", ".join(extras) + "；需人工核对是否合理")
+            status_match = re.search(r"^status:\s*(\w+)", script, re.M) or re.search(r"^-\s*状态：\s*(DRAFT|REVIEW|APPROVED|FINAL|SUPERSEDED)", script, re.M)
+            status = status_match.group(1) if status_match else None
+            if status not in {"DRAFT", "REVIEW", "APPROVED", "FINAL", "SUPERSEDED"}:
+                result.errors.append(f"剧本状态缺失/非法：{status}")
+    except (OSError, ValueError) as exc:
+        result.errors.append(str(exc))
+    return result
+
+
+def validate_final(unit: str, episode: str, root: Path = ROOT) -> Result:
+    result = Result(f"{episode.upper()} 定稿门禁")
+    ep = episode.upper()
+    try:
+        base = unit_dir(unit, root)
+        config = load_toml(base / "unit-config.toml")
+        for path in ["project/project-config.toml", base / "unit-config.toml", base / "case/证据矩阵.md", base / "outline/叙事信息台账.md"]:
+            check = Path(path) if isinstance(path, str) else path
+            check = check if check.is_absolute() else root / check
+            if not check.exists():
+                result.errors.append(f"缺少定稿必需文件：{check}")
+        for stage in ("P5", "P6"):
+            if config.get("approval", {}).get(stage, {}).get("status") != "CONFIRMED":
+                result.errors.append(f"{stage} 阶段尚未获作者确认，不能进入定稿")
+        scripts = episode_files(base, "scripts", ep)
+        plans = episode_files(base, "outline/分集纲要", ep)
+        if len(scripts) != 1:
+            result.errors.append(f"目标剧本应有且仅有一份，实际 {len(scripts)}")
+        if len(plans) != 1:
+            result.errors.append(f"目标分集纲要应有且仅有一份，实际 {len(plans)}")
+        if len(scripts) == 1:
+            content = read_text(scripts[0])
+            match = re.search(r"^status:\s*(\w+)", content, re.M) or re.search(r"^-\s*状态：\s*(DRAFT|REVIEW|APPROVED|FINAL|SUPERSEDED)", content, re.M)
+            status = match.group(1) if match else None
+            if status not in {"APPROVED", "FINAL"}:
+                result.errors.append(f"剧本状态为 {status or '未标记'}，作者未批准不得定稿")
+        reviews = episode_files(base, "reviews", ep)
+        if not reviews:
+            result.warnings.append("未找到对应审查报告")
+        for review in reviews:
+            content = read_text(review)
+            blocks = re.split(r"(?=^###\s+R\d+)", content, flags=re.M)
+            for block in blocks:
+                if re.search(r"(?:严重程度|等级)：\s*(?:CRITICAL|HIGH)", block):
+                    issue = re.search(r"^###\s+(R\d+)", block, re.M)
+                    label = issue.group(1) if issue else review.name
+                    if re.search(r"状态：\s*(?:OPEN|UNRESOLVED|未关闭)", block):
+                        result.errors.append(f"存在未关闭的 CRITICAL/HIGH 审查项：{label}")
+                    elif not re.search(r"状态：", block):
+                        result.warnings.append(f"历史审查项未结构化记录状态，需人工核对：{label}")
+        result.warnings.append("自动验证不能判断证据证明力、历史准确性、人物动机与戏剧效果，仍需 P7 人工审查")
+    except (OSError, ValueError, tomllib.TOMLDecodeError) as exc:
+        result.errors.append(str(exc))
+    return result
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="历史案件剧本项目验证器（Python 标准库，无第三方依赖）")
+    sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("config", help="验证项目级与单元级 TOML 配置")
+    stage = sub.add_parser("stage", help="验证阶段产物与阶段门禁")
+    stage.add_argument("--unit", default="001")
+    stage.add_argument("--stage", required=True)
+    evidence = sub.add_parser("evidence", help="验证证据矩阵结构")
+    evidence.add_argument("--unit", default="001")
+    narrative = sub.add_parser("narrative", help="验证叙事信息台账")
+    narrative.add_argument("--unit", default="001")
+    narrative.add_argument("--through-episode")
+    episode = sub.add_parser("episode", help="验证单集纲要与剧本结构")
+    episode.add_argument("--unit", default="001")
+    episode.add_argument("--episode", required=True)
+    final = sub.add_parser("final", help="执行单集定稿门禁")
+    final.add_argument("--unit", default="001")
+    final.add_argument("--episode", required=True)
+    args = parser.parse_args()
+    result = {
+        "config": lambda: validate_config(),
+        "stage": lambda: validate_stage(args.unit, args.stage),
+        "evidence": lambda: validate_evidence(args.unit),
+        "narrative": lambda: validate_narrative(args.unit, args.through_episode),
+        "episode": lambda: validate_episode(args.unit, args.episode),
+        "final": lambda: validate_final(args.unit, args.episode),
+    }[args.command]()
+    return result.emit()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
