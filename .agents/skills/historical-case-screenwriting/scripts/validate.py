@@ -316,9 +316,9 @@ def validate_final(unit: str, episode: str, root: Path = ROOT) -> Result:
 
 
 def document_status(content: str) -> str | None:
-    match = re.search(r"^status:\\s*([A-Z_]+)\\s*$", content, re.M)
+    match = re.search(r"^status:\s*([A-Z_]+)\s*$", content, re.M)
     if not match:
-        match = re.search(r"^-\\s*状态：\\s*(DRAFT|REVIEW|APPROVED|FINAL|SUPERSEDED)\\s*$", content, re.M)
+        match = re.search(r"^-\s*状态：\s*(DRAFT|REVIEW|APPROVED|FINAL|SUPERSEDED)\s*$", content, re.M)
     return match.group(1) if match else None
 
 
@@ -347,15 +347,15 @@ def validate_finalize(scope: str, unit: str = "001", episode: str | None = None,
             status = document_status(content)
             if status not in {"APPROVED", "FINAL"}:
                 result.errors.append(f"目标产物状态为 {status or '未标记'}，需作者批准后方可定稿")
-            if not re.search(r"^(?:version:\\s*|版本：\\s*)\\S+", content, re.M):
+            if not re.search(r"^(?:version:\s*|版本：\s*)\S+", content, re.M):
                 result.errors.append("目标产物缺少版本号字段")
-            if not re.search(r"^(?:upstream:\\s*|上游依据：\\s*)\\S+", content, re.M):
+            if not re.search(r"^(?:upstream:\s*|上游依据：\s*)\S+", content, re.M):
                 result.errors.append("目标产物缺少上游依据字段")
-            if not re.search(r"^(?:updated:\\s*|更新日期：\\s*)\\S+", content, re.M):
+            if not re.search(r"^(?:updated:\s*|更新日期：\s*)\S+", content, re.M):
                 result.warnings.append("目标产物未记录更新日期")
             result.warnings.append("需人工核对对应 P7 报告、叙事/证据台账及受影响下游文件；预检不会将状态改为 FINAL")
         elif scope == "episode":
-            if not episode or not re.fullmatch(r"EP\\d{2,3}", episode.upper()):
+            if not episode or not re.fullmatch(r"EP\d{2,3}", episode.upper()):
                 result.errors.append("episode 范围必须提供格式为 EP002 的 --episode")
                 return result
             ep = episode.upper()
@@ -374,12 +374,12 @@ def validate_finalize(scope: str, unit: str = "001", episode: str | None = None,
                 result.errors.append("缺少本集 P7 审查报告")
             for review in reviews:
                 content = read_text(review)
-                blocks = re.split(r"(?=^###\\s+R\\d+)", content, flags=re.M)
+                blocks = re.split(r"(?=^###\s+R\d+)", content, flags=re.M)
                 for block in blocks:
-                    if re.search(r"(?:严重程度|等级)：\\s*(?:CRITICAL|HIGH)", block):
-                        issue = re.search(r"^###\\s+(R\\d+)", block, re.M)
+                    if re.search(r"(?:严重程度|等级)：\s*(?:CRITICAL|HIGH)", block):
+                        issue = re.search(r"^###\s+(R\d+)", block, re.M)
                         label = issue.group(1) if issue else review.name
-                        if re.search(r"状态：\\s*(?:OPEN|UNRESOLVED|未关闭)", block):
+                        if re.search(r"状态：\s*(?:OPEN|UNRESOLVED|未关闭)", block):
                             result.errors.append(f"存在未关闭的 CRITICAL/HIGH 审查项：{label}")
                         elif not re.search(r"状态：", block):
                             result.warnings.append(f"审查项状态未结构化，需人工确认：{label}")
