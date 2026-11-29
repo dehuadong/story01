@@ -23,7 +23,7 @@ total_episodes = 0 # 0 表示尚未确定
 episode_duration_minutes = 0 # 0 表示尚未确定
 
 [workflow]
-current_stage = "P7"
+current_stage = "P5"
 
 [workflow.stage_status]
 P0 = "COMPLETE"
