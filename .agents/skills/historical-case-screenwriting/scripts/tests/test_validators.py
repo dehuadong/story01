@@ -132,11 +132,11 @@ updated: 2026-11-29
 
     def test_finalize_episode_allows_explicit_carryover(self):
         self.write("units/001-fixture/scripts/EP002-draft.md",
-                   "---\\nstatus: APPROVED\\nversion: 1.0\\n---\\n### EP002-SC001 Scene\\n")
+                   "---\nstatus: APPROVED\nversion: 1.0\n---\n### EP002-SC001 Scene\n")
         self.write("units/001-fixture/outline/分集纲要/EP002-plan.md",
-                   "---\\nstatus: APPROVED\\nversion: 1.0\\n---\\n### EP002-SC001 Scene\\n")
+                   "---\nstatus: APPROVED\nversion: 1.0\n---\n### EP002-SC001 Scene\n")
         self.write("units/001-fixture/reviews/EP002-review.md",
-                   "# Review\\n### R001 Minor\\n严重程度：LOW\\n状态：CLOSED\\n")
+                   "# Review\n### R001 Minor\n严重程度：LOW\n状态：CLOSED\n")
         result = validate_finalize("episode", "001", episode="EP002", root=self.root)
         self.assertTrue(result.ok, result.errors)
         self.assertTrue(any("跨集未关闭事项" in item for item in result.warnings))
