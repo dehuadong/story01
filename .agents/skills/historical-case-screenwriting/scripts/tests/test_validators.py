@@ -59,6 +59,31 @@ class ValidatorTests(unittest.TestCase):
         result = validate_narrative("001", "EP004", self.root)
         self.assertTrue(result.ok, result.errors)
 
+    def test_narrative_rejects_paid_off_without_actual_payoff_location(self):
+        header = "| 编号 | 类型 | 内容 | 计划首次出现 | 表层 | 意义 | 知情边界 | 计划推进/回收 | 实际出现位置 | 回收方式 | 实际回收位置 | 关联项 | 状态 | 延期/废弃原因 |\\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\\n"
+        row = "| P001 | 回收 | 回收某悬念 | EP002 | 信息 | 解释 | 观众已知 | EP002 | EP002-SC001 | 揭示 |  | N001 | PAID_OFF |  |\\n"
+        self.write("units/001-fixture/outline/叙事信息台账.md", header + row)
+        result = validate_narrative("001", root=self.root)
+        self.assertFalse(result.ok)
+        self.assertTrue(any("实际回收位置" in x for x in result.errors))
+
+    def test_narrative_rejects_missing_related_narrative_id(self):
+        header = "| 编号 | 类型 | 内容 | 计划首次出现 | 表层 | 意义 | 知情边界 | 计划推进/回收 | 实际出现位置 | 回收方式 | 实际回收位置 | 关联项 | 状态 | 延期/废弃原因 |\\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\\n"
+        row = "| H001 | 钩子 | 新钩子 | EP002 | 一句话 | 引出问题 | 观众知道 | EP003 | EP002-SC001 | 调查 |  | N999 | SEEDED |  |\\n"
+        self.write("units/001-fixture/outline/叙事信息台账.md", header + row)
+        result = validate_narrative("001", root=self.root)
+        self.assertFalse(result.ok)
+        self.assertTrue(any("不存在的叙事编号" in x for x in result.errors))
+
+    def test_narrative_checks_actual_scene_exists(self):
+        header = "| 编号 | 类型 | 内容 | 计划首次出现 | 表层 | 意义 | 知情边界 | 计划推进/回收 | 实际出现位置 | 回收方式 | 实际回收位置 | 关联项 | 状态 | 延期/废弃原因 |\\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\\n"
+        row = "| H001 | 钩子 | 新钩子 | EP002 | 一句话 | 引出问题 | 观众知道 | EP003 | EP002-SC009 | 调查 |  |  | SEEDED |  |\\n"
+        self.write("units/001-fixture/outline/叙事信息台账.md", header + row)
+        self.write("units/001-fixture/scripts/EP002-draft.md", "- 状态：DRAFT\\n### EP002-SC001 场景\\n")
+        result = validate_narrative("001", root=self.root)
+        self.assertFalse(result.ok)
+        self.assertTrue(any("未在对应剧本中找到场次标题" in x for x in result.errors))
+
     def test_stage_p6_requires_p5_confirmation(self):
         self.write("units/001-fixture/unit-config.toml", '''schema_version = 1
 [workflow]
