@@ -4,7 +4,7 @@ from pathlib import Path
 
 from validate import (
     validate_config, validate_stage, validate_evidence, validate_narrative,
-    validate_episode, validate_final,
+    validate_episode, validate_final, validate_finalize,
 )
 
 
@@ -111,6 +111,46 @@ P5 = "IN_PROGRESS"
         (self.unit / "outline/分集纲要").mkdir(parents=True)
         result = validate_stage("001", "P5", self.root)
         self.assertTrue(any("全剧结构.md" in x for x in result.errors))
+
+
+    def test_finalize_artifact_requires_approved_version_and_upstream(self):
+        self.write("units/001-fixture/outline/story.md", """---
+status: APPROVED
+version: 1.2
+upstream: P4/story-outline v1.0
+updated: 2026-11-29
+---
+# Story
+""")
+        result = validate_finalize("artifact", "001", artifact_path="outline/story.md", root=self.root)
+        self.assertTrue(result.ok, result.errors)
+
+    def test_finalize_artifact_rejects_path_traversal(self):
+        result = validate_finalize("artifact", "001", artifact_path="../outside.md", root=self.root)
+        self.assertFalse(result.ok)
+        self.assertTrue(any("相对路径" in item for item in result.errors))
+
+    def test_finalize_episode_allows_explicit_carryover(self):
+        self.write("units/001-fixture/scripts/EP002-draft.md",
+                   "---\\nstatus: APPROVED\\nversion: 1.0\\n---\\n### EP002-SC001 Scene\\n")
+        self.write("units/001-fixture/outline/分集纲要/EP002-plan.md",
+                   "---\\nstatus: APPROVED\\nversion: 1.0\\n---\\n### EP002-SC001 Scene\\n")
+        self.write("units/001-fixture/reviews/EP002-review.md",
+                   "# Review\\n### R001 Minor\\n严重程度：LOW\\n状态：CLOSED\\n")
+        result = validate_finalize("episode", "001", episode="EP002", root=self.root)
+        self.assertTrue(result.ok, result.errors)
+        self.assertTrue(any("跨集未关闭事项" in item for item in result.warnings))
+
+    def test_finalize_unit_requires_all_author_approvals(self):
+        self.write("units/001-fixture/unit-config.toml", """schema_version = 1
+[unit]
+status = "IN_PROGRESS"
+[approval.P0]
+status = "CONFIRMED"
+""")
+        result = validate_finalize("unit", "001", root=self.root)
+        self.assertFalse(result.ok)
+        self.assertTrue(any("P1 阶段尚未获作者确认" in item for item in result.errors))
 
 
 if __name__ == "__main__":
