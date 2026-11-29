@@ -36,7 +36,7 @@ class TestSkillResourceContracts(unittest.TestCase):
                 content = path.read_text(encoding="utf-8")
                 self.assertIn("## 关联资源", content)
                 self.assertIn("## 阶段产物契约", content)
-                links = re.findall(r"\\[[^\\]]+\\]\\(([^)]+)\\)", content)
+                links = re.findall(r"\]\(([^)]+)\)", content)
                 for target in REQUIRED_LINKS[stage]:
                     self.assertIn(target, links, f"{stage} does not link {target}")
                 for target in links:
@@ -47,7 +47,7 @@ class TestSkillResourceContracts(unittest.TestCase):
 
     def test_p6_explicitly_requires_screenplay_format(self):
         content = (REFERENCES / PHASE_FILES["P6"]).read_text(encoding="utf-8")
-        self.assertRegex(content, r"\\[剧本格式规范（必读）\\]\\(screenplay-format\\.md\\)")
+        self.assertRegex(content, r"\[剧本格式规范（必读）\]\(screenplay-format\.md\)")
 
     def test_no_separate_stage_contract_file_or_skill_dependency(self):
         self.assertFalse((REFERENCES / "stage-contracts.md").exists())
