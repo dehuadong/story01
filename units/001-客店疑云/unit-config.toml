@@ -23,7 +23,7 @@ total_episodes = 0 # 0 表示尚未确定
 episode_duration_minutes = 0 # 0 表示尚未确定
 
 [workflow]
-current_stage = "P7"
+current_stage = "P5"
 
 [workflow.stage_status]
 P0 = "COMPLETE"
@@ -51,7 +51,7 @@ artifact = "case/案件真实经过.md"
 status = "REVIEW"
 artifact = "outline/故事纲要.md"
 [approval.P5]
-status = "PENDING"
+status = "REVIEW"
 artifact = "outline/全剧结构.md"
 [approval.P6]
 status = "REVIEW"
