@@ -22,8 +22,8 @@ REQUIRED_LINKS = {
     "P3": ["P2-adaptation-design.md", "../templates/case-outline.md", "../templates/evidence-matrix.md"],
     "P4": ["../templates/story-outline.md", "../templates/character-bible.md", "narrative-information.md", "../templates/narrative-ledger.md"],
     "P5": ["../templates/series-outline.md", "../templates/episode-outline.md", "narrative-information.md", "../templates/narrative-ledger.md"],
-    "P6": ["../templates/scene-outline.md", "screenplay-format.md", "narrative-information.md"],
-    "P7": ["../templates/review-report.md", "narrative-information.md", "finalization.md"],
+    "P6": ["../templates/scene-outline.md", "screenplay-format.md", "narrative-information.md", "../templates/narrative-ledger.md"],
+    "P7": ["../templates/review-report.md", "narrative-information.md", "../templates/narrative-ledger.md", "finalization.md"],
 }
 
 
@@ -50,7 +50,7 @@ class TestSkillResourceContracts(unittest.TestCase):
         content = (REFERENCES / PHASE_FILES["P6"]).read_text(encoding="utf-8")
         self.assertRegex(content, r"\[剧本格式规范（必读）\]\(screenplay-format\.md\)")
 
-    def test_no_separate_stage_contract_file_or_skill_dependency(self):
+    def test_p4_to_p7_define_operational_narrative_responsibilities(self):\n        expectations = {\n            "P4-story-outline.md": "叙事信息设计（必须执行）",\n            "P5-episode-planning.md": "跨集叙事信息排布（必须执行）",\n            "P6-screenplay-drafting.md": "叙事信息落实与台账回写（必须执行）",\n            "P7-script-review.md": "叙事信息专项核对（必须逐项执行）",\n        }\n        for filename, heading in expectations.items():\n            with self.subTest(filename=filename):\n                content = (REFERENCES / filename).read_text(encoding="utf-8")\n                self.assertIn(heading, content)\n\n    def test_no_separate_stage_contract_file_or_skill_dependency(self):
         self.assertFalse((REFERENCES / "stage-contracts.md").exists())
         skill = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
         self.assertNotIn("stage-contracts.md", skill)
