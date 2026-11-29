@@ -180,45 +180,91 @@ def validate_evidence(unit: str, root: Path = ROOT) -> Result:
     return result
 
 
+def split_markdown_row(line: str) -> list[str]:
+    return [cell.strip() for cell in line.strip().strip("|").split("|")]
+
+
 def validate_narrative(unit: str, through_episode: str | None = None, root: Path = ROOT) -> Result:
     result = Result("叙事台账验证")
-    current_match = re.fullmatch(r"EP0*(\d+)", (through_episode or "").upper())
+    current_match = re.fullmatch(r"EP0*(\\d+)", (through_episode or "").upper())
     current = int(current_match.group(1)) if current_match else 0
     if through_episode and not current:
         result.errors.append("--through-episode 格式应为 EP001")
         return result
     try:
-        source = read_text(unit_dir(unit, root) / "outline/叙事信息台账.md")
-        rows = [line for line in source.splitlines() if re.match(r"^\|\s*(?:N|H|FB|P|O)\d{3,}\s*\|", line)]
-        seen = set()
+        base = unit_dir(unit, root)
+        source = read_text(base / "outline/叙事信息台账.md")
+        rows = [line for line in source.splitlines()
+                if re.match(r"^\\|\\s*(?:N|H|FB|P|O)\\d{3,}\\s*\\|", line)]
+        seen: set[str] = set()
+        declared: set[str] = set()
+        parsed: list[tuple[str, list[str], bool]] = []
         for line in rows:
-            cells = [cell.strip() for cell in line.split("|") if cell.strip()]
+            cells = split_markdown_row(line)
             if len(cells) < 11:
-                result.warnings.append(f"{cells[0] if cells else '叙事条目'} 字段不足 11 列")
+                result.warnings.append(f"{cells[0] if cells else '叙事条目'} 字段不足，至少需要 11 列")
                 continue
-            identifier, status, plan = cells[0], cells[-1], cells[7]
+            identifier = cells[0]
             if identifier in seen:
                 result.errors.append(f"叙事编号重复：{identifier}")
             seen.add(identifier)
+            declared.add(identifier)
+            modern = len(cells) >= 14
+            status = cells[12] if modern else cells[-1]
+            plan = cells[7]
+            parsed.append((identifier, cells, modern))
             if status not in NARRATIVE_STATUS:
                 result.errors.append(f"{identifier} 状态非法：{status}")
-            if status in {"DEFERRED", "DROPPED"} and not re.search(r"延期|废弃|原因|待规划", line):
-                result.warnings.append(f"{identifier} 应记录延期/废弃原因")
-            target_match = re.search(r"EP0*(\d+)", plan)
+            reason = cells[13] if modern else line
+            if status in {"DEFERRED", "DROPPED"} and not reason.strip():
+                result.errors.append(f"{identifier} 状态为 {status}，必须填写延期/废弃原因")
+            if status == "PAID_OFF":
+                actual_payoff = cells[10] if modern else ""
+                if modern and not actual_payoff.strip():
+                    result.errors.append(f"{identifier} 标记 PAID_OFF，但未填写实际回收位置")
+                if not modern:
+                    result.warnings.append(f"{identifier} 为旧版台账格式，无法验证实际回收位置")
+            if status in {"SEEDED", "ACTIVE", "PARTIAL"} and modern and not cells[8].strip():
+                result.errors.append(f"{identifier} 已标记 {status}，但未填写实际出现位置")
+            target_match = re.search(r"EP0*(\\d+)", plan)
             target = int(target_match.group(1)) if target_match else 0
-            flexible = bool(re.search(r"或后续|待规划|后续调查集", plan))
-            if current and target and target < current and not flexible and status not in {"PAID_OFF", "DEFERRED", "DROPPED"}:
+            flexible = bool(re.search(r"或后续|待规划|后续调查集|开放", plan))
+            if current and target and target < current and not flexible and status not in {"PAID_OFF", "DEFERRED", "DROPPED", "OPEN"}:
                 result.errors.append(f"{identifier} 已超过计划回收集 EP{target:03d}，当前检查至 {through_episode.upper()}，尚未回收或延期")
-            if current and target == current and status not in {"PAID_OFF", "DEFERRED", "DROPPED"}:
+            if current and target == current and status not in {"PAID_OFF", "DEFERRED", "DROPPED", "OPEN"}:
                 result.warnings.append(f"{identifier} 计划在当前集兑现，需确认本集实际是否完成")
+
         if not rows:
             result.errors.append("台账无条目")
         if "知情边界" not in source or "计划推进/回收" not in source:
-            result.warnings.append("缺少知情边界或回收计划字段")
+            result.errors.append("缺少知情边界或计划推进/回收字段")
+
+        # 新版台账的关联项只检查叙事编号；CL/EV/PF/F 等跨体系 ID 不在此处判定。
+        for identifier, cells, modern in parsed:
+            if not modern:
+                continue
+            related = cells[11]
+            for ref in re.findall(r"(?<![A-Z])(?:N|H|FB|P|O)\\d{3,}", related):
+                if ref not in declared:
+                    result.errors.append(f"{identifier} 引用了不存在的叙事编号：{ref}")
+
+            # 仅对精确到场次的实际位置做结构核对；“EP001（场次待核）”不伪造场次，也不做自动语义判断。
+            for label, value in (("实际出现", cells[8]), ("实际回收", cells[10])):
+                for scene in re.findall(r"EP0*\\d+-SC0*\\d+", value):
+                    ep_match = re.match(r"EP0*(\\d+)", scene)
+                    ep = f"EP{int(ep_match.group(1)):03d}"
+                    files = episode_files(base, "scripts", ep)
+                    if len(files) != 1:
+                        result.errors.append(f"{identifier} {label}位置 {scene} 对应剧本数量应为 1，实际 {len(files)}")
+                        continue
+                    content = read_text(files[0])
+                    if canonical_scene(scene) not in [canonical_scene(m.group(1)) for m in re.finditer(r"^###\\s+(EP\\d+-SC\\d+)", content, re.M)]:
+                        result.errors.append(f"{identifier} {label}位置 {scene} 未在对应剧本中找到场次标题")
+
+        result.warnings.append("自动检查只核对编号、状态、关联和可定位场次；伏笔是否自然、信息是否有效、回收是否有说服力仍须 P7 人工审读")
     except (OSError, ValueError) as exc:
         result.errors.append(str(exc))
     return result
-
 
 def canonical_scene(identifier: str) -> str:
     match = re.match(r"^EP0*(\d+)-SC0*(\d+)$", identifier)
