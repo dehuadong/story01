@@ -84,6 +84,39 @@ class ValidatorTests(unittest.TestCase):
         self.assertFalse(result.ok)
         self.assertTrue(any("未在对应剧本中找到场次标题" in x for x in result.errors))
 
+    def test_evidence_matrix_accepts_separate_pf_cl_ev_records(self):
+        content = """# Evidence
+| 编号 | 命题 | 状态 | 要求 | 关联线索/证据 | 缺口 |
+|---|---|---|---|---|---|
+| PF001 | 两箱入店 | OPEN | 两类来源 | CL001、EV001 | 缺少独立证人 |
+| 编号 | 线索 | 来源 | 调查行动 | 关联命题 | 证据 | 状态 |
+|---|---|---|---|---|---|---|
+| CL001 | 数量不一致 | 阿顺 | 核对簿据 | PF001 | EV001 | 待核 |
+| 编号 | 证据 | 来源与取得过程 | 取得状态 | 证明范围 | 不能单独证明/局限 | 交叉印证 | 保管交接 |
+|---|---|---|---|---|---|---|---|
+| EV001 | 寄存凭据 | 阿顺提供 | 已取得 | 只证明凭据内容 | 不能单独证明实际入店数量 | CL001 | 已登记 |
+"""
+        self.write("units/001-fixture/case/证据矩阵.md", content)
+        result = validate_evidence("001", self.root)
+        self.assertTrue(result.ok, result.errors)
+
+    def test_evidence_matrix_rejects_dangling_pf_cl_ev_reference(self):
+        content = """# Evidence
+| 编号 | 命题 | 状态 | 要求 | 关联线索/证据 | 缺口 |
+|---|---|---|---|---|---|
+| PF001 | 两箱入店 | OPEN | 两类来源 | CL999、EV001 | 缺少独立证人 |
+| 编号 | 线索 | 来源 | 调查行动 | 关联命题 | 证据 | 状态 |
+|---|---|---|---|---|---|---|
+| CL001 | 数量不一致 | 阿顺 | 核对簿据 | PF001 | EV001 | 待核 |
+| 编号 | 证据 | 来源与取得过程 | 取得状态 | 证明范围 | 不能单独证明/局限 | 交叉印证 | 保管交接 |
+|---|---|---|---|---|---|---|---|
+| EV001 | 寄存凭据 | 阿顺提供 | 已取得 | 只证明凭据内容 | 不能单独证明实际入店数量 | CL001 | 已登记 |
+"""
+        self.write("units/001-fixture/case/证据矩阵.md", content)
+        result = validate_evidence("001", self.root)
+        self.assertFalse(result.ok)
+        self.assertTrue(any("不存在的矩阵编号" in x for x in result.errors))
+
     def test_stage_p6_requires_p5_confirmation(self):
         self.write("units/001-fixture/unit-config.toml", '''schema_version = 1
 [workflow]
