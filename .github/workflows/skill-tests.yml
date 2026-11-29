@@ -37,9 +37,21 @@ jobs:
       - name: Validate project configuration
         working-directory: .
         run: python .agents/skills/historical-case-screenwriting/scripts/validate.py config
-      - name: Validate P5 stage artifacts
+      - name: Validate P0-P5 and P7 stage entrypoints
         working-directory: .
-        run: python .agents/skills/historical-case-screenwriting/scripts/validate.py stage --unit 001 --stage P5
+        run: |
+          for stage in P0 P1 P2 P3 P4 P5 P7; do
+            python .agents/skills/historical-case-screenwriting/scripts/validate.py stage --unit 001 --stage "$stage"
+          done
+      - name: Verify P6 remains blocked until P5 approval
+        working-directory: .
+        run: |
+          if python .agents/skills/historical-case-screenwriting/scripts/validate.py stage --unit 001 --stage P6; then
+            echo "P6 unexpectedly passed without P5 author confirmation"
+            exit 1
+          else
+            echo "P6 correctly blocked because P5 is not yet confirmed"
+          fi
       - name: Validate evidence and narrative ledgers
         working-directory: .
         run: |
