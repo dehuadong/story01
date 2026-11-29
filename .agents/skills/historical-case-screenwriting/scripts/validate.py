@@ -314,6 +314,98 @@ def validate_final(unit: str, episode: str, root: Path = ROOT) -> Result:
     return result
 
 
+
+def document_status(content: str) -> str | None:
+    match = re.search(r"^status:\\s*([A-Z_]+)\\s*$", content, re.M)
+    if not match:
+        match = re.search(r"^-\\s*状态：\\s*(DRAFT|REVIEW|APPROVED|FINAL|SUPERSEDED)\\s*$", content, re.M)
+    return match.group(1) if match else None
+
+
+def validate_finalize(scope: str, unit: str = "001", episode: str | None = None,
+                      artifact_path: str | None = None, root: Path = ROOT) -> Result:
+    """范围化定稿预检；只读，不修改状态、不归档，也不代替作者批准。"""
+    result = Result(f"{scope} 定稿预检")
+    if scope not in {"artifact", "episode", "unit"}:
+        result.errors.append("scope 必须为 artifact、episode 或 unit")
+        return result
+    try:
+        base = unit_dir(unit, root)
+        if scope == "artifact":
+            if not artifact_path:
+                result.errors.append("artifact 范围必须提供 --path")
+                return result
+            relative = Path(artifact_path)
+            if relative.is_absolute() or ".." in relative.parts:
+                result.errors.append("--path 必须是单元目录内的相对路径")
+                return result
+            target = (base / relative).resolve()
+            if base.resolve() not in target.parents or not target.is_file():
+                result.errors.append(f"目标产物不存在或越出单元目录：{artifact_path}")
+                return result
+            content = read_text(target)
+            status = document_status(content)
+            if status not in {"APPROVED", "FINAL"}:
+                result.errors.append(f"目标产物状态为 {status or '未标记'}，需作者批准后方可定稿")
+            if not re.search(r"^(?:version:\\s*|版本：\\s*)\\S+", content, re.M):
+                result.errors.append("目标产物缺少版本号字段")
+            if not re.search(r"^(?:upstream:\\s*|上游依据：\\s*)\\S+", content, re.M):
+                result.errors.append("目标产物缺少上游依据字段")
+            if not re.search(r"^(?:updated:\\s*|更新日期：\\s*)\\S+", content, re.M):
+                result.warnings.append("目标产物未记录更新日期")
+            result.warnings.append("需人工核对对应 P7 报告、叙事/证据台账及受影响下游文件；预检不会将状态改为 FINAL")
+        elif scope == "episode":
+            if not episode or not re.fullmatch(r"EP\\d{2,3}", episode.upper()):
+                result.errors.append("episode 范围必须提供格式为 EP002 的 --episode")
+                return result
+            ep = episode.upper()
+            structural = validate_episode(unit, ep, root)
+            result.errors.extend(structural.errors)
+            result.warnings.extend(structural.warnings)
+            scripts = episode_files(base, "scripts", ep)
+            plans = episode_files(base, "outline/分集纲要", ep)
+            for label, paths in (("剧本", scripts), ("分集纲要", plans)):
+                if len(paths) == 1:
+                    status = document_status(read_text(paths[0]))
+                    if status not in {"APPROVED", "FINAL"}:
+                        result.errors.append(f"{label}状态为 {status or '未标记'}，需作者批准")
+            reviews = episode_files(base, "reviews", ep)
+            if not reviews:
+                result.errors.append("缺少本集 P7 审查报告")
+            for review in reviews:
+                content = read_text(review)
+                blocks = re.split(r"(?=^###\\s+R\\d+)", content, flags=re.M)
+                for block in blocks:
+                    if re.search(r"(?:严重程度|等级)：\\s*(?:CRITICAL|HIGH)", block):
+                        issue = re.search(r"^###\\s+(R\\d+)", block, re.M)
+                        label = issue.group(1) if issue else review.name
+                        if re.search(r"状态：\\s*(?:OPEN|UNRESOLVED|未关闭)", block):
+                            result.errors.append(f"存在未关闭的 CRITICAL/HIGH 审查项：{label}")
+                        elif not re.search(r"状态：", block):
+                            result.warnings.append(f"审查项状态未结构化，需人工确认：{label}")
+            result.warnings.append("核对本集 N/H/FB/P/O 与 PF/CL/EV；允许保留已登记的跨集未关闭事项，不要求本集强行回收")
+            result.warnings.append("单集 FINAL 不代表 P6 全阶段或整个单元 FINAL；需作者明确批准")
+        else:
+            config = load_toml(base / "unit-config.toml")
+            approvals = config.get("approval", {})
+            for stage in (f"P{i}" for i in range(8)):
+                if approvals.get(stage, {}).get("status") != "CONFIRMED":
+                    result.errors.append(f"{stage} 阶段尚未获作者确认，整个单元不能定稿")
+            if config.get("unit", {}).get("status") != "FINAL":
+                result.errors.append("unit-config.toml 中 unit.status 尚未标记 FINAL（须在作者批准后更新）")
+            scripts = sorted((base / "scripts").glob("*.md")) if (base / "scripts").is_dir() else []
+            if not scripts:
+                result.errors.append("单元没有剧本文件")
+            for script in scripts:
+                status = document_status(read_text(script))
+                if status != "FINAL":
+                    result.errors.append(f"单元剧本未定稿：{script.relative_to(base)}（{status or '未标记'}）")
+            result.warnings.append("需人工完成全单元故事因果、人物弧线、跨集连续性、N/H/FB/P/O 回收、PF/CL/EV 证明边界及同步清单核验")
+    except (OSError, ValueError, tomllib.TOMLDecodeError) as exc:
+        result.errors.append(str(exc))
+    return result
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="历史案件剧本项目验证器（Python 标准库，无第三方依赖）")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -332,6 +424,11 @@ def main() -> int:
     final = sub.add_parser("final", help="执行单集定稿门禁")
     final.add_argument("--unit", default="001")
     final.add_argument("--episode", required=True)
+    finalize = sub.add_parser("finalize", help="执行范围化定稿预检（只读）")
+    finalize.add_argument("--scope", choices=["artifact", "episode", "unit"], required=True)
+    finalize.add_argument("--unit", default="001")
+    finalize.add_argument("--episode")
+    finalize.add_argument("--path")
     args = parser.parse_args()
     result = {
         "config": lambda: validate_config(),
@@ -340,6 +437,7 @@ def main() -> int:
         "narrative": lambda: validate_narrative(args.unit, args.through_episode),
         "episode": lambda: validate_episode(args.unit, args.episode),
         "final": lambda: validate_final(args.unit, args.episode),
+        "finalize": lambda: validate_finalize(args.scope, args.unit, args.episode, args.path),
     }[args.command]()
     return result.emit()
 
