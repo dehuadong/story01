@@ -189,3 +189,22 @@
 项目初始化或配置变更后运行 `python .agents/skills/historical-case-screenwriting/scripts/validate.py config`。单集是否满足最终定稿条件，只有在作者已批准对应 P5 分集纲要/P6 剧本且剧本状态已批准时才运行 `python .agents/skills/historical-case-screenwriting/scripts/validate.py final --unit 001 --episode EP002`。普通审查阶段不应把定稿门禁的预期 FAIL 当作审查失败。
 
 出现 FAIL 时先修复明确的结构/引用错误；出现 WARNING 时逐项人工判断。验证通过不等于阶段获批；阶段审批仍由作者明确确认。技能开发或修改验证规则时，在 scripts 目录执行 `python -m unittest discover -s tests -v`，不要求每次日常写作都运行完整测试套件。
+
+
+## Finalize：定稿与归档（横向生命周期动作）
+
+P0—P7 是创作与审查阶段；Finalize 不是 P8，也不改变阶段编号。P7 的审查报告和复审结论是定稿依据之一，但审查通过不等于作者批准，P7 本身不负责把产物标记为 FINAL。
+
+当用户明确要求定稿时，执行 references/finalization.md：明确 artifact / episode / unit 范围，锁定版本，核对状态和 P7 审查，更新 N/H/FB/P/O 叙事台账及 PF/CL/EV 证据矩阵，评估上下游同步，登记未关闭事项，执行自动预检并提交作者批准。清单使用 templates/finalization-checklist.md。
+
+- 单份产物 FINAL 不代表所在集或单元 FINAL。
+- 单集 FINAL 不代表 P6 全阶段完成，也不代表整个单元 FINAL；允许保留明确登记的跨集待兑现项和待查事项。
+- 单元 FINAL 要求纳入范围的产物、剧集、台账、证据链及同步关系整体核验，并经作者明确批准。
+- FINAL 版本不得原位覆盖；修改必须建立新版本、记录前版关系、重新审查并重新定稿。旧版在替代版本获批后标记 SUPERSEDED。
+- 自动验证只检查可机器识别的结构和关联，不判断证据证明力、伏笔真实兑现或戏剧质量，不自动写入 FINAL。
+
+定稿预检命令：
+
+- python .agents/skills/historical-case-screenwriting/scripts/validate.py finalize --scope artifact --unit 001 --path outline/故事纲要.md
+- python .agents/skills/historical-case-screenwriting/scripts/validate.py finalize --scope episode --unit 001 --episode EP002
+- python .agents/skills/historical-case-screenwriting/scripts/validate.py finalize --scope unit --unit 001
