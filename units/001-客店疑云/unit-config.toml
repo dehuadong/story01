@@ -23,7 +23,7 @@ total_episodes = 0 # 0 表示尚未确定
 episode_duration_minutes = 0 # 0 表示尚未确定
 
 [workflow]
-current_stage = "P5"
+current_stage = "P6"
 
 [workflow.stage_status]
 P0 = "COMPLETE"
@@ -32,7 +32,7 @@ P2 = "COMPLETE"
 P3 = "COMPLETE"
 P4 = "REVIEW"
 P5 = "IN_PROGRESS"
-P6 = "REVIEW"
+P6 = "IN_PROGRESS"
 P7 = "IN_PROGRESS"
 
 [approval.P0]
@@ -55,7 +55,7 @@ status = "PENDING"
 artifact = "outline/全剧结构.md"
 [approval.P6]
 status = "REVIEW"
-artifact = "scripts/EP002-少了一箱-剧本.md"
+artifact = "scripts/EP003-一把钥匙-剧本.md"
 [approval.P7]
 status = "PENDING"
 artifact = "reviews/EP002-第二集剧本审查.md"
