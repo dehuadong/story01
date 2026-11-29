@@ -25,3 +25,19 @@
 每项记录问题编号、集/场位置、审查维度、具体事实、原因、影响、修改方向、是否需作者决策及关联案件事实/证据/决策 ID。区分客观错误、创作风险和审美偏好。
 
 用户要求修订时，先确认修改范围；检查相关案件事实、证据矩阵、前后集和人物关系。局部修改后只对受影响范围复审，不声称全剧已通过。
+
+## 阶段验证命令
+
+完成审查报告后执行：
+
+```bash
+python .agents/skills/historical-case-screenwriting/scripts/validate.py stage --unit 001 --stage P7
+```
+
+只有作者已确认 P5、P6 且剧本状态已获批准，准备正式定稿时才运行：
+
+```bash
+python .agents/skills/historical-case-screenwriting/scripts/validate.py final --unit 001 --episode EP002
+```
+
+普通 REVIEW 阶段不要求定稿门禁通过。审查问题的严重等级统一为 CRITICAL/HIGH/MEDIUM/LOW；旧报告中的 P0/P1/P2/P3 仅按历史等级理解，迁移时保留原始记录。
