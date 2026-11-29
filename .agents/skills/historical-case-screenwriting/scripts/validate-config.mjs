@@ -16,6 +16,7 @@ if(!errors.length)try{
    const a=u.approval?.[s];if(!a||!["PENDING","CONFIRMED","REVIEW","REJECTED"].includes(a.status))errors.push(f+" 缺少/非法审批记录："+s);
    if(a?.artifact&&!exists(dir+"/"+a.artifact))warnings.push(f+" 审批引用文件不存在："+a.artifact);
   }
+  for(const [key,value] of Object.entries(u.paths??{}))if(typeof value!=="string"||!value)errors.push(f+" paths."+key+" 必须为非空相对路径");else if(!exists(dir+"/"+value))warnings.push(f+" 声明的路径尚不存在："+value);
   const n=u.unit?.format?.total_episodes,d=u.unit?.format?.episode_duration_minutes;
   if(n!=null&&(!Number.isInteger(n)||n<1))errors.push(f+" total_episodes 必须为正整数或 null");
   if(d!=null&&d<=0)errors.push(f+" episode_duration_minutes 必须大于 0 或 null");
