@@ -147,34 +147,59 @@ def validate_evidence(unit: str, root: Path = ROOT) -> Result:
     try:
         source = read_text(unit_dir(unit, root) / "case/证据矩阵.md")
         lines = source.splitlines()
-        declared = [m.group(1) for line in lines if (m := re.match(r"^\|\s*((?:EV|CL|PF)\d{3,})\s*\|", line))]
-        seen = set()
-        for identifier in declared:
-            if identifier in seen:
+        declared: set[str] = set()
+        rows_by_type: dict[str, list[list[str]]] = {"PF": [], "CL": [], "EV": []}
+        for line in lines:
+            match = re.match(r"^\\|\\s*((?:PF|CL|EV)\\d{3,})\\s*\\|", line)
+            if not match:
+                continue
+            identifier = match.group(1)
+            if identifier in declared:
                 result.errors.append(f"编号重复：{identifier}")
-            seen.add(identifier)
-        header = next((line for line in lines if line.startswith("|") and re.search(r"EV|证据", line)), "")
-        if not re.search(r"来源|取得", header):
-            result.warnings.append("证据表头未包含来源/取得过程字段")
-        if not re.search(r"不能单独证明|局限|证明范围", header):
-            result.warnings.append("证据表头未包含证明边界/局限字段")
-        evidence_rows = [line for line in lines if re.match(r"^\|\s*EV\d{3,}\s*\|", line)]
-        if not evidence_rows:
+            declared.add(identifier)
+            cells = split_markdown_row(line)
+            prefix = re.match(r"^(PF|CL|EV)", identifier).group(1)
+            rows_by_type[prefix].append(cells)
+
+        if not rows_by_type["EV"]:
             result.errors.append("未找到 EV 条目")
-        for line in evidence_rows:
-            cells = [cell.strip() for cell in line.split("|") if cell.strip()]
+        if not rows_by_type["PF"]:
+            result.warnings.append("未建立独立 PF 待证明事实区；旧版案件证明任务表不能替代 PF 编号")
+        if not rows_by_type["CL"]:
+            result.warnings.append("未建立独立 CL 调查线索区；不得将调查方向直接当作已取得 EV")
+
+        ev_header = next((line for line in lines if line.startswith("|") and "来源" in line and ("证明范围" in line or "不能单独证明" in line or "局限" in line)), "")
+        if not ev_header:
+            result.errors.append("EV 证据表缺少来源/取得过程或证明范围/局限字段")
+        for cells in rows_by_type["PF"]:
+            if len(cells) < 6:
+                result.errors.append(f"{cells[0]} 待证明事实字段不足，需说明证明要求、关联材料和证据缺口")
+        for cells in rows_by_type["CL"]:
+            if len(cells) < 6:
+                result.errors.append(f"{cells[0]} 调查线索字段不足，需说明来源、调查行动和关联命题")
+        for cells in rows_by_type["EV"]:
             identifier = cells[0]
-            if len(cells) < 5:
-                result.warnings.append(f"{identifier} 字段数量不足，需补充来源、证明范围和局限")
-            elif not cells[4]:
-                result.warnings.append(f"{identifier} 未填写证明边界/局限")
-            if cells and re.search(r"待设计|待查|待取得|PLANNED", cells[-1]):
+            if len(cells) < 6:
+                result.errors.append(f"{identifier} 缺少来源、取得状态、证明范围或局限字段")
+                continue
+            if not cells[2] or not cells[4]:
+                result.errors.append(f"{identifier} 必须填写来源/取得过程及证明边界/局限")
+            if re.search(r"待设计|待查|待取得|PLANNED", cells[-1]):
                 result.warnings.append(f"{identifier} 尚待取得/设计，不能视为已取得证据")
-        if "不能单独证明" not in source and "证明边界" not in source:
-            result.warnings.append("需补充证据证明边界")
-        if "线索" not in source or "待证明" not in source:
-            result.warnings.append("旧版矩阵未完全区分 CL、EV 与待证明命题；兼容检查不代表迁移完成")
-        result.warnings.append("证据是否足以支持特定结论、是否存在越权推断，必须由人工/P7审查；脚本只检查字段和可识别结构")
+
+        # 检查矩阵中的 PF/CL/EV 交叉引用是否指向实际登记项。
+        for line in lines:
+            if not line.startswith("|"):
+                continue
+            match = re.match(r"^\\|\\s*((?:PF|CL|EV)\\d{3,})\\s*\\|", line)
+            if not match:
+                continue
+            identifier = match.group(1)
+            for ref in re.findall(r"(?<![A-Z])(?:PF|CL|EV)\\d{3,}", line):
+                if ref != identifier and ref not in declared:
+                    result.errors.append(f"{identifier} 引用了不存在的矩阵编号：{ref}")
+
+        result.warnings.append("自动检查只验证 PF/CL/EV 编号、字段、引用和待取得状态；证据证明力、替代解释是否充分及结论是否越权仍须 P7 人工审查")
     except (OSError, ValueError) as exc:
         result.errors.append(str(exc))
     return result
