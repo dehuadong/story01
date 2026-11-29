@@ -62,6 +62,14 @@ class TestSkillResourceContracts(unittest.TestCase):
                 content = (REFERENCES / filename).read_text(encoding="utf-8")
                 self.assertIn(heading, content)
 
+    def test_episode_scene_and_review_templates_carry_narrative_ids(self):
+        episode = (SKILL_DIR / "templates/episode-outline.md").read_text(encoding="utf-8")
+        scene = (SKILL_DIR / "templates/scene-outline.md").read_text(encoding="utf-8")
+        review = (SKILL_DIR / "templates/review-report.md").read_text(encoding="utf-8")
+        self.assertIn("叙事信息处理", episode)
+        self.assertIn("叙事信息ID（N/H/FB/P/O）", scene)
+        self.assertIn("叙事信息核对（N / H / FB / P / O）", review)
+
     def test_no_separate_stage_contract_file_or_skill_dependency(self):
         self.assertFalse((REFERENCES / "stage-contracts.md").exists())
         skill = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
