@@ -6,6 +6,7 @@
 - [分场大纲模板](../templates/scene-outline.md)
 - [剧本格式规范（必读）](screenplay-format.md)
 - [叙事信息类型与编号规范](narrative-information.md)
+- [叙事台账模板](../templates/narrative-ledger.md)
 
 ## 写作前
 
