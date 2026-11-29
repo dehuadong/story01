@@ -1,6 +1,6 @@
 ---
 name: historical-case-screenwriting
-description: 基于司法史料、判案笔记和历史案例进行案件故事改编与剧本创作，涵盖 P0 文献取材、P1 原案拆解、P2 改编设计、P3 案件构建、P4 故事设计、P5 剧集规划、P6 剧本创作和 P7 审查修订。
+description: 基于司法史料、判案笔记和历史案例进行案件故事改编与剧本创作，涵盖 P0 文献取材、P1 原案拆解、P2 改编设计、P3 案件构建、P4 故事设计、P5 剧集规划、P6 剧本创作、P7 审查修订及 Finalize 定稿归档。
 version: 2.2.0
 ---
 
@@ -104,9 +104,13 @@ version: 2.2.0
 
 “从这篇文献里找案件”“先给我一个可改编的案件”“拆解这个原案”“基于原案设计故事”“建立案件底盘”“规划故事纲要”“规划分集”“继续创作第X集”“审查这集剧本”。
 
+## Finalize 定稿与归档
+
+P7 审查修订完成后，如用户要求定稿，读取 references/finalization.md 和 templates/finalization-checklist.md。Finalize 是横向产物生命周期动作，不新增 P8；支持单份产物、单集和整个单元三种范围。先验证、核对版本与上下游、更新叙事台账及证据矩阵，再向作者汇报未关闭事项；只有作者明确批准才标记 FINAL。修改 FINAL 必须创建新版本并重新审查，不得原位覆盖。
+
 ## 最终链路
 
-P0 文献取材 → P1 原案拆解 → P2 改编设计 → P3 案件构建 → P4 故事设计 → P5 剧集规划 → P6 剧本创作 → P7 审查修订。
+P0 文献取材 → P1 原案拆解 → P2 改编设计 → P3 案件构建 → P4 故事设计 → P5 剧集规划 → P6 剧本创作 → P7 审查修订 →（作者提出定稿时）Finalize 定稿与归档。
 
 
 ## 配置、叙事台账与自动验证（v2.2）
@@ -124,7 +128,12 @@ P4—P7 使用单元级 outline/叙事信息台账.md 追踪悬念、钩子、�
 - python .agents/skills/historical-case-screenwriting/scripts/validate.py narrative --unit 001
 - python .agents/skills/historical-case-screenwriting/scripts/validate.py episode --unit 001 --episode EP002
 - python .agents/skills/historical-case-screenwriting/scripts/validate.py final --unit 001 --episode EP002
+- python .agents/skills/historical-case-screenwriting/scripts/validate.py finalize --scope artifact --unit 001 --path outline/故事纲要.md
+- python .agents/skills/historical-case-screenwriting/scripts/validate.py finalize --scope episode --unit 001 --episode EP002
+- python .agents/skills/historical-case-screenwriting/scripts/validate.py finalize --scope unit --unit 001
 
 技能开发时，在 scripts/ 目录执行 python -m unittest discover -s tests -v。这是开发与维护测试，不是日常写剧本的强制步骤；写作时按阶段需要运行相应验证命令即可。无需 GitHub CI。
+
+Finalize 规范与清单见 references/finalization.md、templates/finalization-checklist.md。旧有 final 命令保留为兼容的单集基础门禁；新增 finalize --scope artifact|episode|unit 执行范围化预检，不会自动改写状态或归档。
 
 自动检查只负责结构、字段、编号、路径、状态和可识别引用。证据是否足以证明结论、史实是否准确、人物动机是否成立、伏笔是否自然，仍由 P7 人工审查。脚本不得修改创作正文；PASS 不等于作者批准定稿。
