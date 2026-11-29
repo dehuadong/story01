@@ -69,6 +69,22 @@ def validate_config(root: Path = ROOT) -> Result:
             result.errors.append("project.id / project.unit_root 必填")
         if project.get("conventions", {}).get("stages") != STAGES:
             result.errors.append("项目阶段必须严格为 P0—P7")
+        conventions = project.get("conventions", {})
+        if conventions.get("artifact_statuses") != ["DRAFT", "REVIEW", "APPROVED", "FINAL", "SUPERSEDED"]:
+            result.errors.append("artifact_statuses 必须与技能状态规范一致")
+        if conventions.get("review_severities") != ["CRITICAL", "HIGH", "MEDIUM", "LOW"]:
+            result.errors.append("review_severities 必须为 CRITICAL/HIGH/MEDIUM/LOW")
+        expected_ids = {"source": "SRC", "fact": "F", "character": "C", "event": "E",
+                        "decision": "D", "clue": "CL", "evidence": "EV", "proof_task": "PF",
+                        "scene": "S", "review": "R"}
+        for key, expected in expected_ids.items():
+            if conventions.get("id_prefixes", {}).get(key) != expected:
+                result.errors.append(f"conventions.id_prefixes.{key} 必须为 {expected}")
+        expected_narrative = {"question": "N", "hook": "H", "foreshadow": "FB",
+                              "payoff": "P", "open_item": "O"}
+        for key, expected in expected_narrative.items():
+            if conventions.get("narrative_id_prefixes", {}).get(key) != expected:
+                result.errors.append(f"conventions.narrative_id_prefixes.{key} 必须为 {expected}")
         unit_root = root / p.get("unit_root", "units")
         for directory in sorted(x for x in unit_root.iterdir() if x.is_dir()) if unit_root.exists() else []:
             config_file = directory / "unit-config.toml"
