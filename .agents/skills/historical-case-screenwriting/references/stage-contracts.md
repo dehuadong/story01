@@ -19,10 +19,10 @@
 |---|---|---|---|---|---|
 | P0 | 文献取材 | 用户题材/时代/媒介要求；候选文献 | 原案资料卡、来源记录 | 是否选择该案件 | 原文、版本、卷次/条目、案件发生年代及资料边界 |
 | P1 | 原案拆解 | 已选原案资料卡、原文及旁证 | 原案拆解报告、史料事实清单、待考事项 | 事实分层和原案核心是否准确 | 可追溯事实、明确缺口和来源 |
-| P2 | 改编设计 | 已确认原案拆解、目标媒介规格 | 改编方案、改编决策记录 | 保留内核、目标时代、关键新增/改写、结局方向 | KEEP/DELETE/EXPAND 等决策及理由、风险和状态 |
+| P2 | 改编设计 | 已确认原案拆解、目标媒介方向及用户已知约束 | 改编方案、改编决策记录 | 保留内核、目标时代、关键新增/改写、结局方向 | KEEP/DELETE/EXPAND 等决策及理由、风险和状态 |
 | P3 | 案件构建 | 已确认改编方案 | 案件真实经过、人物关系/知情边界、证据矩阵、调查路径 | 案件真相、人物责任、关键证据是否成立 | 案件因果、调查顺序、证据能力和未决缺口 |
 | P4 | 故事设计 | 已确认案件底盘、改编决策 | 故事纲要、人物小传、人物关系变化 | 故事主线、视角、关键转折、高潮和结局 | 完整故事因果与叙事信息顺序 |
-| P5 | 剧集规划 | 已确认故事纲要、媒介规格 | 全剧结构、分集纲要（每集一份） | 总集数/时长、每集功能、集尾安排和分集内容 | 每集目标、事件、调查进展、人物变化、钩子和待兑现项 |
+| P5 | 剧集规划 | 已确认的完整故事纲要、人物设定及案件底盘；已知的媒介/制作约束（如有） | 全剧结构、分集纲要（每个已拆分集数一份） | 故事阶段、分集覆盖与因果、每集功能和集尾安排；拆分后统计的集数/时长 | 每集目标、事件、调查进展、人物变化、钩子和待兑现项 |
 | P6 | 剧本创作 | 已确认分集纲要、案件底盘、人物资料、前集剧本 | 分场大纲、剧本正文（每集分开） | 分场大纲和剧本是否符合上游设计 | 场景级行动、对白、信息揭示及上游 ID |
 | P7 | 审查修订 | 明确版本的剧本及其上游依据 | 审查报告、修订记录、复审结论 | 是否授权修改、修改范围、是否定稿 | 问题关闭状态、未解决风险、文件同步情况 |
 
@@ -53,7 +53,7 @@
 
 ## P2 改编设计
 
-**输入**：已确认的 P1 产物；用户指定的媒介、平台、目标时代、集数/时长和风格要求。
+**输入**：已确认的 P1 产物；用户指定的目标时代、媒介方向和已知约束。
 
 **产物**
 - 改编方案：作品定位、原案内核、目标时代、叙事视角、改编自由度和整体方向。
@@ -79,7 +79,7 @@
 
 ## P4 故事设计
 
-**输入**：已确认的案件真实经过、人物关系、证据矩阵和改编决策；目标媒介规格。
+**输入**：已确认的案件真实经过、人物关系、证据矩阵和改编决策；目标媒介方向及已知约束（如有）。
 
 **产物**
 - 故事纲要：完整单元故事，从开端到结局，说明主视角、人物目标、冲突、因果、转折、高潮和结局。
@@ -92,15 +92,23 @@
 
 ## P5 剧集规划
 
-**输入**：已确认故事纲要和人物设定；用户确认的集数、单集时长、平台与制作规格。
+**输入**：已确认的完整故事纲要、人物设定和案件底盘；用户已明确的媒介/制作约束（如有）。总集数和单集时长不是进入 P5 或开始拆分的前置条件。
+
+**执行顺序**
+1. 检查 P4 故事纲要是否完整覆盖开端、发展、转折、高潮、结局和信息揭示顺序；缺项先回到 P4 补齐。
+2. 按故事因果、案件推进、人物选择和信息揭示划分故事阶段，明确阶段目标、关键事件依赖及完成条件。
+3. 根据剧情容量、冲突和节奏拆分剧集。阶段不等于集数；一个阶段可以拆成多集，不平均切割、不为凑集数填充剧情。
+4. 为已经拆分的每一集建立独立分集纲要；未拆分的内容保留在阶段规划中，不虚构 EP 编号。
+5. 在形成可评估的剧集规划后，统计实际集数、单集预估时长和总时长，再结合平台/制作约束评估是否调整。规格未确认不阻断阶段规划；若因规格调整分集，必须说明对剧情和连续性的影响。
+6. 检查完整故事覆盖、因果连续、关键情节保留、信息边界、集尾兑现及前后集连续性。
 
 **产物**
-- 全剧结构：总集数、各阶段/各集功能、主线推进、信息揭示节奏和主要人物弧线。
-- 分集纲要：每集独立文件，描述该集完整剧情、事件顺序、场次功能、调查进展、人物变化、结尾钩子及下一集待兑现事项。
+- 全剧结构：记录故事阶段、阶段目标与完成条件、事件依赖、已确定的剧集及其功能、未拆分内容、跨集连续性和悬念回收；制作规格在拆分后统计。完整故事梗概和人物小传引用 P4，不重复复述。
+- 分集纲要：每个已拆分集数一份，描述该集完整剧情、事件顺序、调查进展、信息边界、人物变化、结尾结果及下一集待兑现事项。
 
-**确认**：确认全剧结构和分集纲要后，才进入对应集的 P6。分集纲要不是剧本正文，也不是只列几句梗概；它应足以指导分场。
+**确认**：确认故事阶段和分集覆盖、每集功能、集尾安排及连续性。制作规格可以在拆分后确认，不是开始拆分的门槛。分集纲要不是剧本正文，也不是只列几句梗概；它应足以指导分场。
 
-**交接**：每集交接清楚承接点、本集目标、人物知道什么、调查得到什么、哪些结论尚不能下、结尾钩子如何兑现。
+**交接**：每个进入 P6 的集数必须有作者确认的分集纲要；交接清楚承接点、本集目标、人物知道什么、调查得到什么、哪些结论尚不能下、结尾钩子如何兑现。
 
 ## P6 剧本创作
 
@@ -159,7 +167,6 @@
 
 每次同步至少记录变更源文件、变更原因、受影响文件、已同步文件、未同步文件和作者待决事项。不要把局部修订描述为全链路同步完成。
 
-
 ## 历史审查记录兼容
 
 本规范升级前的审查报告可能使用 P0/P1/P2/P3 表示问题严重程度。这些旧标记仅属于历史审查记录，不是本技能的 P0—P7 阶段编号。新建或更新的审查报告统一使用 CRITICAL/HIGH/MEDIUM/LOW；历史报告迁移时可按原等级映射为 CRITICAL/HIGH/MEDIUM/LOW，并保留原审查结论与问题编号。
@@ -175,10 +182,10 @@
 | P2 | `python .agents/skills/historical-case-screenwriting/scripts/validate.py stage --unit 001 --stage P2` | 检查改编设计阶段产物入口 |
 | P3 | `python .agents/skills/historical-case-screenwriting/scripts/validate.py stage --unit 001 --stage P3`；`python .agents/skills/historical-case-screenwriting/scripts/validate.py evidence --unit 001` | 检查案件底盘文件与证据矩阵结构 |
 | P4 | `python .agents/skills/historical-case-screenwriting/scripts/validate.py stage --unit 001 --stage P4`；`python .agents/skills/historical-case-screenwriting/scripts/validate.py narrative --unit 001` | 检查故事纲要、叙事台账及编号/计划字段 |
-| P5 | `python .agents/skills/historical-case-screenwriting/scripts/validate.py stage --unit 001 --stage P5`；`python .agents/skills/historical-case-screenwriting/scripts/validate.py narrative --unit 001`；对已建立的每集执行 `episode` | 检查全剧结构、分集纲要目录、叙事待兑现项和集纲/剧本场次对应 |
-| P6 | `python .agents/skills/historical-case-screenwriting/scripts/validate.py stage --unit 001 --stage P6`；`python .agents/skills/historical-case-screenwriting/scripts/validate.py episode --unit 001 --episode EP002` | 写作前后检查阶段门禁和本集场次结构；P6 正式创作要求 P5 已获作者确认 |
+| P5 | `python .agents/skills/historical-case-screenwriting/scripts/validate.py stage --unit 001 --stage P5`；`python .agents/skills/historical-case-screenwriting/scripts/validate.py narrative --unit 001`；对已建立的每集执行 `episode` | 检查全剧结构、已建立的分集纲要、叙事待兑现项和集纲/剧本场次对应；不要求未拆分阶段建立空白集纲 |
+| P6 | `python .agents/skills/historical-case-screenwriting/scripts/validate.py stage --unit 001 --stage P6`；`python .agents/skills/historical-case-screenwriting/scripts/validate.py episode --unit 001 --episode EP002` | 写作前后检查阶段门禁和本集场次结构；P6 正式创作要求对应分集纲要已获作者确认 |
 | P7 | `python .agents/skills/historical-case-screenwriting/scripts/validate.py stage --unit 001 --stage P7` | 检查审查阶段产物入口；完成修订后再人工复审 |
 
-项目初始化或配置变更后运行 `python .agents/skills/historical-case-screenwriting/scripts/validate.py config`。单集是否满足最终定稿条件，只有在作者已批准 P5/P6 且剧本状态已批准时才运行 `python .agents/skills/historical-case-screenwriting/scripts/validate.py final --unit 001 --episode EP002`。普通审查阶段不应把定稿门禁的预期 FAIL 当作审查失败。
+项目初始化或配置变更后运行 `python .agents/skills/historical-case-screenwriting/scripts/validate.py config`。单集是否满足最终定稿条件，只有在作者已批准对应 P5 分集纲要/P6 剧本且剧本状态已批准时才运行 `python .agents/skills/historical-case-screenwriting/scripts/validate.py final --unit 001 --episode EP002`。普通审查阶段不应把定稿门禁的预期 FAIL 当作审查失败。
 
 出现 FAIL 时先修复明确的结构/引用错误；出现 WARNING 时逐项人工判断。验证通过不等于阶段获批；阶段审批仍由作者明确确认。技能开发或修改验证规则时，在 scripts 目录执行 `python -m unittest discover -s tests -v`，不要求每次日常写作都运行完整测试套件。
