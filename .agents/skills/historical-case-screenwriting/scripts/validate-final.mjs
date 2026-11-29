@@ -1,8 +1,16 @@
-import {read,exists,report} from "./lib.mjs";
-const ep="EP002",base="units/001-客店疑云/",errors=[],warnings=[];
-for(const f of ["project/project-config.yaml",base+"unit-config.yaml",base+"case/证据矩阵.md",base+"outline/叙事信息台账.md",base+"outline/分集纲要/EP002-少了一箱.md"])if(!exists(f))errors.push("缺少定稿必需文件："+f);
-const script=base+"scripts/EP002-少了一箱-剧本.md",review=base+"reviews/EP002-第二集剧本审查.md";
-if(!exists(script))errors.push("找不到剧本");else{const status=(read(script).match(/^status:\s*(\w+)/m)||[])[1];if(!["APPROVED","FINAL"].includes(status))errors.push("剧本状态为 "+(status??"未标记")+"，作者未批准不得定稿");}
-if(!exists(review))warnings.push("未找到审查报告");else if(/严重程度：\s*(CRITICAL|HIGH)/.test(read(review))&&!/状态：\s*(FIXED|ACCEPTED)/.test(read(review)))errors.push("审查报告可能仍有未关闭的 CRITICAL/HIGH 问题");
-warnings.push("自动验证不能判断证据证明力、历史准确性、人物动机与戏剧效果，仍需 P7 人工审查");
+import fs from "node:fs";
+import {args,read,exists,unitDir,report} from "./lib.mjs";
+const o=args(),ep=String(o.episode??"EP002").toUpperCase(),errors=[],warnings=[];
+try{
+ const base=unitDir(o.unit),outlineDir=base+"outline/分集纲要",scriptDir=base+"scripts",reviewDir=base+"reviews";
+ for(const f of ["project/project-config.yaml",base+"unit-config.yaml",base+"case/证据矩阵.md",base+"outline/叙事信息台账.md"])if(!exists(f))errors.push("缺少定稿必需文件："+f);
+ const scripts=exists(scriptDir)?fs.readdirSync(scriptDir).filter(f=>f.startsWith(ep+"-")&&f.endsWith(".md")):[],plans=exists(outlineDir)?fs.readdirSync(outlineDir).filter(f=>f.startsWith(ep+"-")&&f.endsWith(".md")):[];
+ if(scripts.length!==1)errors.push("目标剧本应有且仅有一份，实际 "+scripts.length);
+ if(plans.length!==1)errors.push("目标分集纲要应有且仅有一份，实际 "+plans.length);
+ if(scripts.length===1){const status=(read(scriptDir+"/"+scripts[0]).match(/^status:\s*(\w+)/m)||[])[1];if(!["APPROVED","FINAL"].includes(status))errors.push("剧本状态为 "+(status??"未标记")+"，作者未批准不得定稿");}
+ const reviews=exists(reviewDir)?fs.readdirSync(reviewDir).filter(f=>f.startsWith(ep+"-")&&f.endsWith(".md")):[];
+ if(!reviews.length)warnings.push("未找到对应审查报告");
+ for(const f of reviews){const content=read(reviewDir+"/"+f),blocks=content.split(/(?=^###\s+R\d+)/m);for(const b of blocks){if(/(?:严重程度|等级)：\s*(?:CRITICAL|HIGH)/.test(b)&&!/(?:状态：\s*(?:FIXED|ACCEPTED)|已关闭|已处理|复审通过)/.test(b))errors.push("存在未明确关闭的 CRITICAL/HIGH 审查项："+(b.match(/^###\s+(R\d+)/m)?.[1]??f));}}
+ warnings.push("自动验证不能判断证据证明力、历史准确性、人物动机与戏剧效果，仍需 P7 人工审查");
+}catch(e){errors.push(e.message);}
 report(ep+" 定稿门禁",errors,warnings);
