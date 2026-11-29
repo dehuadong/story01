@@ -1,0 +1,41 @@
+schema_version = 1
+
+[project]
+id = "story01"
+name = "宋代历史案件故事与剧本创作"
+status = "IN_PROGRESS"
+medium = "screenplay"
+language = "zh-CN"
+unit_root = "units"
+
+[conventions]
+stages = ["P0", "P1", "P2", "P3", "P4", "P5", "P6", "P7"]
+artifact_statuses = ["DRAFT", "REVIEW", "APPROVED", "FINAL", "SUPERSEDED"]
+review_severities = ["CRITICAL", "HIGH", "MEDIUM", "LOW"]
+
+[conventions.id_prefixes]
+source = "SRC"
+fact = "F"
+character = "C"
+event = "E"
+decision = "D"
+clue = "CL"
+evidence = "EV"
+proof_task = "PF"
+scene = "S"
+review = "R"
+
+[conventions.narrative_id_prefixes]
+question = "N"
+hook = "H"
+foreshadow = "FB"
+payoff = "P"
+open_item = "O"
+
+[validation]
+config_required = true
+evidence_matrix_required = true
+narrative_ledger_required = true
+episode_scene_alignment = true
+final_requires_closed_critical_high = true
+allow_open_long_arc_items = true
