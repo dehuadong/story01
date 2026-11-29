@@ -35,3 +35,14 @@
 ## 验收
 
 故事纲要应让创作者能回答“下一场为什么发生”，并能从结局倒推每个关键线索的铺垫。人物、案件真相、调查过程和证据矩阵之间不得互相矛盾。
+
+## 阶段验证命令
+
+完成故事纲要、人物设定和叙事信息台账后执行：
+
+```bash
+python .agents/skills/historical-case-screenwriting/scripts/validate.py stage --unit 001 --stage P4
+python .agents/skills/historical-case-screenwriting/scripts/validate.py narrative --unit 001
+```
+
+若正在检查已写到哪一集的伏笔回收情况，可增加 `--through-episode EP004`。脚本只检查台账结构、编号和明确计划的逾期项，不判断伏笔是否自然、回收是否有戏剧说服力。
