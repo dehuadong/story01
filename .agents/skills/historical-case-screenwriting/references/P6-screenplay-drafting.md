@@ -36,3 +36,14 @@
 ## 版本管理
 
 剧本标记 DRAFT、REVIEW、APPROVED、FINAL。修改时保留用户已确认的剧情事实；需要改变案件真相或人物动机时，先说明影响并征求决定。
+
+## 阶段验证命令
+
+正式创作前，先确认 P5 已获作者确认；完成本集剧本后执行：
+
+```bash
+python .agents/skills/historical-case-screenwriting/scripts/validate.py stage --unit 001 --stage P6
+python .agents/skills/historical-case-screenwriting/scripts/validate.py episode --unit 001 --episode EP002
+```
+
+`episode` 检查本集是否有唯一剧本/分集纲要、场次编号和状态是否匹配。它不判断对白质量、人物动机、证据推理或可拍性。脚本失败时先核实是否是目录/编号问题；不得为通过检查而删掉合理场次或擅自修改剧情。
