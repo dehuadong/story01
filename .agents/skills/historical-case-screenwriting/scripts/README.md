@@ -34,3 +34,14 @@ python -m unittest discover -s tests -v
 `.github/workflows/skill-tests.yml` 只在验证脚本/测试文件或该工作流本身发生变更时，针对技能开发分支 push 和面向 main 的 PR 运行。它会运行单元测试，并对当前仓库的项目配置、P5 产物、证据矩阵、叙事台账以及已存在的 EP001/EP002 做冒烟验证。
 
 普通创作文件（分集纲要、剧本、案件文档等）的日常修改不会触发这套工作流。日常创作仍按 P0—P7 阶段规范，按需在本地执行对应验证命令；无需手动安装依赖。
+
+
+## Finalize 定稿预检
+
+Finalize 是横向生命周期动作，不是 P8。P7 审查完成后，按范围执行只读预检：
+
+- 单份产物：python .agents/skills/historical-case-screenwriting/scripts/validate.py finalize --scope artifact --unit 001 --path outline/故事纲要.md
+- 单集：python .agents/skills/historical-case-screenwriting/scripts/validate.py finalize --scope episode --unit 001 --episode EP002
+- 整个单元：python .agents/skills/historical-case-screenwriting/scripts/validate.py finalize --scope unit --unit 001
+
+该命令只检查结构和状态，不会自动将产物改为 FINAL。单集定稿允许保留已登记的跨集待兑现项；整单元定稿要求 P0—P7 作者确认及纳入范围的剧本全部 FINAL。完整人工核对步骤见 references/finalization.md。
