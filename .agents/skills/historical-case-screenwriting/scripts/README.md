@@ -45,3 +45,10 @@ Finalize 是横向生命周期动作，不是 P8。P7 审查完成后，按范�
 - 整个单元：python .agents/skills/historical-case-screenwriting/scripts/validate.py finalize --scope unit --unit 001
 
 该命令只检查结构和状态，不会自动将产物改为 FINAL。单集定稿允许保留已登记的跨集待兑现项；整单元定稿要求 P0—P7 作者确认及纳入范围的剧本全部 FINAL。完整人工核对步骤见 references/finalization.md。
+
+
+## 阶段方法规范与资源引用检查
+
+P0—P7 的输入、产物、作者确认和交接契约分别维护在对应的 `references/P*-*.md` 方法规范中，不再维护集中式 `references/stage-contracts.md`。每份方法规范的“关联资源”列出该阶段必读模板和辅助规范。测试 `tests/test_skill_resources.py` 会检查阶段契约存在、资源链接有效，并确保 P6 显式引用 `screenplay-format.md`。
+
+当 SKILL.md、阶段方法规范、模板或验证脚本发生变更时，GitHub Actions 会运行对应测试，避免文档资源链接失效后仍通过检查。
