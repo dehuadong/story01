@@ -42,3 +42,13 @@
 ## 验收
 
 改编方案应说明：原案核心是什么、扩展了什么、为什么扩展、改变了什么、有哪些史料和历史风险，以及哪些重大决定仍需用户确认。
+
+## 阶段验证命令
+
+完成改编方案与改编决策记录后执行：
+
+```bash
+python .agents/skills/historical-case-screenwriting/scripts/validate.py stage --unit 001 --stage P2
+```
+
+脚本只检查阶段产物入口和配置状态；KEEP/ADD/TRANSFORM 决策是否合理、是否越过原案边界，必须由作者审阅。
