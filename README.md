@@ -6,7 +6,7 @@
 - [创作规范](project/创作规范.md)
 - [改编方法论](project/改编方法论.md)
 - [单元规划](project/单元规划.md)
-- [项目配置](project/project-config.yaml)：项目级工作流、ID 规则与自动验证约定。
+- [项目配置](project/project-config.toml)：项目级工作流、ID 规则与自动验证约定。
 
 ## 单元故事
 
@@ -25,7 +25,7 @@
 ```text
 units/<编号-单元名称>/
   README.md
-  unit-config.yaml
+  unit-config.toml
   source/
   case/
   outline/
