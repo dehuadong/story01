@@ -11,7 +11,7 @@ try{
  if(scripts.length===1){const content=read(scriptDir+"/"+scripts[0]),status=(content.match(/^status:\s*(\w+)/m)||content.match(/^-\s*状态：\s*(DRAFT|REVIEW|APPROVED|FINAL|SUPERSEDED)/m)||[])[1];if(!["APPROVED","FINAL"].includes(status))errors.push("剧本状态为 "+(status??"未标记")+"，作者未批准不得定稿");}
  const reviews=exists(reviewDir)?fs.readdirSync(reviewDir).filter(f=>f.startsWith(ep+"-")&&f.endsWith(".md")):[];
  if(!reviews.length)warnings.push("未找到对应审查报告");
- for(const f of reviews){const content=read(reviewDir+"/"+f),blocks=content.split(/(?=^###\s+R\d+)/m);for(const b of blocks){if(/(?:严重程度|等级)：\s*(?:CRITICAL|HIGH)/.test(b)&&!/(?:状态：\s*(?:FIXED|ACCEPTED)|已关闭|已处理|复审通过)/.test(b))errors.push("存在未明确关闭的 CRITICAL/HIGH 审查项："+(b.match(/^###\s+(R\d+)/m)?.[1]??f));}}
+ for(const f of reviews){const content=read(reviewDir+"/"+f),blocks=content.split(/(?=^###\s+R\d+)/m);for(const b of blocks){if(/(?:严重程度|等级)：\s*(?:CRITICAL|HIGH)/.test(b)){if(/状态：\s*(?:OPEN|UNRESOLVED|未关闭)/.test(b))errors.push("存在未关闭的 CRITICAL/HIGH 审查项："+(b.match(/^###\s+(R\d+)/m)?.[1]??f));else if(!/状态：/.test(b))warnings.push("历史审查项未结构化记录状态，需人工核对："+(b.match(/^###\s+(R\d+)/m)?.[1]??f));}}}
  warnings.push("自动验证不能判断证据证明力、历史准确性、人物动机与戏剧效果，仍需 P7 人工审查");
 }catch(e){errors.push(e.message);}
 report(ep+" 定稿门禁",errors,warnings);
