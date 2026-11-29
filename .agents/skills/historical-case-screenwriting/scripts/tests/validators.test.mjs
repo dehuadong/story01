@@ -9,6 +9,8 @@ const here=path.dirname(fileURLToPath(import.meta.url)),root=path.resolve(here,"
 function run(name,args=[],cwd=root){return spawnSync(process.execPath,[path.join(scripts,name),...args],{cwd,encoding:"utf8"});}
 function fixture(){const dir=fs.mkdtempSync(path.join(os.tmpdir(),"case-skill-"));fs.mkdirSync(path.join(dir,"units","001-fixture"),{recursive:true});return dir;}
 test("项目与单元配置结构合法",()=>{const r=run("validate-config.mjs");assert.equal(r.status,0,r.stderr+r.stdout);});
+test("P7可在剧本进入REVIEW后执行",()=>{const r=run("validate-stage.mjs",["--unit","001","--stage","P7"]);assert.equal(r.status,0,r.stderr+r.stdout);});
+test("P6在P5尚未确认时必须阻断新一轮正式创作",()=>{const r=run("validate-stage.mjs",["--unit","001","--stage","P6"]);assert.notEqual(r.status,0);assert.match(r.stderr,/P5.*必须先获作者确认/);});
 test("旧版证据矩阵兼容检查不将正文引用误判为重复编号",()=>{const r=run("validate-evidence.mjs",["--unit","001"]);assert.equal(r.status,0,r.stderr+r.stdout);assert.match(r.stdout,/PASS/);});
 test("重复声明的证据编号必须失败",()=>{const d=fixture(),p=path.join(d,"units/001-fixture/case");fs.mkdirSync(p,{recursive:true});fs.writeFileSync(path.join(p,"证据矩阵.md"),"| 编号 | 线索 | 待证明 |\n|---|---|---|\n| EV001 | x | y |\n| EV001 | z | q |\n");const r=run("validate-evidence.mjs",["--unit","001"],d);assert.notEqual(r.status,0);assert.match(r.stderr,/编号重复/);fs.rmSync(d,{recursive:true,force:true});});
 test("叙事台账编号与状态有效",()=>{const r=run("validate-narrative.mjs",["--unit","001"]);assert.equal(r.status,0,r.stderr+r.stdout);});
