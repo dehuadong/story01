@@ -93,6 +93,25 @@ status = "REVIEW"
         result = validate_final("001", "EP002", self.root)
         self.assertTrue(any("作者未批准不得定稿" in x for x in result.errors))
 
+    def test_episode_accepts_ep01_scene_number_normalization(self):
+        self.write("units/001-fixture/scripts/EP001-draft.md",
+                   "- 状态：REVIEW\\n### EP01-SC001 场景\\n")
+        self.write("units/001-fixture/outline/分集纲要/EP001-plan.md",
+                   "### EP001-SC001 场景\\n")
+        result = validate_episode("001", "EP001", self.root)
+        self.assertTrue(result.ok, result.errors)
+
+    def test_stage_p5_requires_series_outline(self):
+        self.write("units/001-fixture/unit-config.toml", '''schema_version = 1
+[workflow]
+current_stage = "P5"
+[workflow.stage_status]
+P5 = "IN_PROGRESS"
+''')
+        (self.unit / "outline/分集纲要").mkdir(parents=True)
+        result = validate_stage("001", "P5", self.root)
+        self.assertTrue(any("全剧结构.md" in x for x in result.errors))
+
 
 if __name__ == "__main__":
     unittest.main()
