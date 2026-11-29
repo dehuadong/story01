@@ -29,6 +29,36 @@ class ValidatorTests(unittest.TestCase):
         self.assertFalse(result.ok)
         self.assertIn("project/project-config.toml", result.errors[0])
 
+    def test_config_requires_proof_task_id_prefix(self):
+        self.write("project/project-config.toml", """schema_version = 1
+[project]
+id = "fixture"
+unit_root = "units"
+[conventions]
+stages = ["P0", "P1", "P2", "P3", "P4", "P5", "P6", "P7"]
+artifact_statuses = ["DRAFT", "REVIEW", "APPROVED", "FINAL", "SUPERSEDED"]
+review_severities = ["CRITICAL", "HIGH", "MEDIUM", "LOW"]
+[conventions.id_prefixes]
+source = "SRC"
+fact = "F"
+character = "C"
+event = "E"
+decision = "D"
+clue = "CL"
+evidence = "EV"
+scene = "S"
+review = "R"
+[conventions.narrative_id_prefixes]
+question = "N"
+hook = "H"
+foreshadow = "FB"
+payoff = "P"
+open_item = "O"
+""")
+        result = validate_config(self.root)
+        self.assertFalse(result.ok)
+        self.assertTrue(any("proof_task" in x for x in result.errors))
+
     def test_evidence_duplicate_id_fails(self):
         self.write("units/001-fixture/case/证据矩阵.md",
                    "| 编号 | 证据 | 来源 | 可支持 | 局限 | 状态 |\n|---|---|---|---|---|---|\n| EV001 | a | b | c | d | 已取得 |\n| EV001 | e | f | g | h | 已取得 |\n")
