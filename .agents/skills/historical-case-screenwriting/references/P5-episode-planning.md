@@ -28,3 +28,16 @@
 ## 连续性
 
 跟踪时间地点、人物行动和信息掌握、证物/道具保管、伤病状态、证人安全、调查权限、线索提出与验证、前集钩子兑现。若改变案件真相，必须同步检查所有受影响集数。
+
+## 阶段验证命令
+
+完成全剧结构和分集纲要后执行：
+
+```bash
+python .agents/skills/historical-case-screenwriting/scripts/validate.py stage --unit 001 --stage P5
+python .agents/skills/historical-case-screenwriting/scripts/validate.py narrative --unit 001
+python .agents/skills/historical-case-screenwriting/scripts/validate.py episode --unit 001 --episode EP001
+python .agents/skills/historical-case-screenwriting/scripts/validate.py episode --unit 001 --episode EP002
+```
+
+每一集都应有独立分集纲要；分集纲要与剧本场次编号须对应。总集数或时长未确认时应标记待确认，不得为通过验证而编造集数。
