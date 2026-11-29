@@ -49,7 +49,7 @@ version: 2.2.0
 | P6 | references/P6-screenplay-drafting.md、references/screenplay-format.md | templates/scene-outline.md |
 | P7 | references/P7-script-review.md | templates/review-report.md |
 
-进入阶段前先读取对应规范和模板。模板是结构起点，可按项目删并扩展，不得为填表编造事实。已有文件先读取并增量更新，不无故覆盖用户内容。项目初始化时复制 templates/project-config.toml 到项目根目录的 project-config.yaml；项目正文写入项目目录，不得修改技能包内模板原件。
+进入阶段前先读取对应规范和模板。模板是结构起点，可按项目删并扩展，不得为填表编造事实。已有文件先读取并增量更新，不无故覆盖用户内容。项目初始化时复制 templates/project-config.toml 到项目的 project/project-config.toml；项目正文写入项目目录，不得修改技能包内模板原件。
 
 ## 项目与单元目录
 
