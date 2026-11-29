@@ -1,0 +1,46 @@
+schema_version = 1
+
+[unit]
+id = "001"
+name = ""
+status = "IN_PROGRESS"
+
+[unit.setting]
+period = "待确认"
+region = "待确认"
+exact_county = "待锁定"
+exact_year = "待锁定"
+
+[unit.source]
+work = ""
+case = ""
+incident_period = "待确认"
+adaptation_type = "待确认"
+
+[unit.format]
+medium = "screenplay"
+total_episodes = 0
+episode_duration_minutes = 0
+
+[workflow]
+current_stage = "P0"
+
+[workflow.stage_status]
+P0 = "NOT_STARTED"
+P1 = "NOT_STARTED"
+P2 = "NOT_STARTED"
+P3 = "NOT_STARTED"
+P4 = "NOT_STARTED"
+P5 = "NOT_STARTED"
+P6 = "NOT_STARTED"
+P7 = "NOT_STARTED"
+
+[approval]
+
+[paths]
+
+[constraints]
+preserve_source_adaptation_boundary = true
+do_not_overstate_evidence = true
+review_read_only_by_default = true
+episode_script_requires_approved_outline = true
