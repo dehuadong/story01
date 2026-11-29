@@ -8,7 +8,7 @@ unit:
   format: {medium: screenplay, total_episodes: null, episode_duration_minutes: null}
 workflow:
   current_stage: P7
-  stage_status: {P0: COMPLETE, P1: COMPLETE, P2: COMPLETE, P3: COMPLETE, P4: REVIEW, P5: IN_PROGRESS, P6: IN_PROGRESS, P7: IN_PROGRESS}
+  stage_status: {P0: COMPLETE, P1: COMPLETE, P2: COMPLETE, P3: COMPLETE, P4: REVIEW, P5: IN_PROGRESS, P6: REVIEW, P7: IN_PROGRESS}
 approval:
   P0: {status: PENDING, artifact: source/原案资料.md}
   P1: {status: PENDING, artifact: source/原案资料.md}
@@ -16,7 +16,7 @@ approval:
   P3: {status: REVIEW, artifact: case/案件真实经过.md}
   P4: {status: REVIEW, artifact: outline/故事纲要.md}
   P5: {status: PENDING, artifact: outline/全剧结构.md}
-  P6: {status: PENDING, artifact: scripts/EP002-少了一箱-剧本.md}
+  P6: {status: REVIEW, artifact: scripts/EP002-少了一箱-剧本.md}
   P7: {status: PENDING, artifact: reviews/EP002-第二集剧本审查.md}
 paths:
   source_record: source/原案资料.md
