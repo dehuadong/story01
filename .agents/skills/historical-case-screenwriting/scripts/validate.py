@@ -150,7 +150,7 @@ def validate_evidence(unit: str, root: Path = ROOT) -> Result:
         declared: set[str] = set()
         rows_by_type: dict[str, list[list[str]]] = {"PF": [], "CL": [], "EV": []}
         for line in lines:
-            match = re.match(r"^\\|\\s*((?:PF|CL|EV)\\d{3,})\\s*\\|", line)
+            match = re.match(r"^\|\s*((?:PF|CL|EV)\d{3,})\s*\|", line)
             if not match:
                 continue
             identifier = match.group(1)
@@ -191,11 +191,11 @@ def validate_evidence(unit: str, root: Path = ROOT) -> Result:
         for line in lines:
             if not line.startswith("|"):
                 continue
-            match = re.match(r"^\\|\\s*((?:PF|CL|EV)\\d{3,})\\s*\\|", line)
+            match = re.match(r"^\|\s*((?:PF|CL|EV)\d{3,})\s*\|", line)
             if not match:
                 continue
             identifier = match.group(1)
-            for ref in re.findall(r"(?<![A-Z])(?:PF|CL|EV)\\d{3,}", line):
+            for ref in re.findall(r"(?<![A-Z])(?:PF|CL|EV)\d{3,}", line):
                 if ref != identifier and ref not in declared:
                     result.errors.append(f"{identifier} 引用了不存在的矩阵编号：{ref}")
 
@@ -211,7 +211,7 @@ def split_markdown_row(line: str) -> list[str]:
 
 def validate_narrative(unit: str, through_episode: str | None = None, root: Path = ROOT) -> Result:
     result = Result("叙事台账验证")
-    current_match = re.fullmatch(r"EP0*(\\d+)", (through_episode or "").upper())
+    current_match = re.fullmatch(r"EP0*(\d+)", (through_episode or "").upper())
     current = int(current_match.group(1)) if current_match else 0
     if through_episode and not current:
         result.errors.append("--through-episode 格式应为 EP001")
@@ -220,7 +220,7 @@ def validate_narrative(unit: str, through_episode: str | None = None, root: Path
         base = unit_dir(unit, root)
         source = read_text(base / "outline/叙事信息台账.md")
         rows = [line for line in source.splitlines()
-                if re.match(r"^\\|\\s*(?:N|H|FB|P|O)\\d{3,}\\s*\\|", line)]
+                if re.match(r"^\|\s*(?:N|H|FB|P|O)\d{3,}\s*\|", line)]
         seen: set[str] = set()
         declared: set[str] = set()
         parsed: list[tuple[str, list[str], bool]] = []
@@ -251,7 +251,7 @@ def validate_narrative(unit: str, through_episode: str | None = None, root: Path
                     result.warnings.append(f"{identifier} 为旧版台账格式，无法验证实际回收位置")
             if status in {"SEEDED", "ACTIVE", "PARTIAL"} and modern and not cells[8].strip():
                 result.errors.append(f"{identifier} 已标记 {status}，但未填写实际出现位置")
-            target_match = re.search(r"EP0*(\\d+)", plan)
+            target_match = re.search(r"EP0*(\d+)", plan)
             target = int(target_match.group(1)) if target_match else 0
             flexible = bool(re.search(r"或后续|待规划|后续调查集|开放", plan))
             if current and target and target < current and not flexible and status not in {"PAID_OFF", "DEFERRED", "DROPPED", "OPEN"}:
@@ -269,21 +269,21 @@ def validate_narrative(unit: str, through_episode: str | None = None, root: Path
             if not modern:
                 continue
             related = cells[11]
-            for ref in re.findall(r"(?<![A-Z])(?:N|H|FB|P|O)\\d{3,}", related):
+            for ref in re.findall(r"(?<![A-Z])(?:N|H|FB|P|O)\d{3,}", related):
                 if ref not in declared:
                     result.errors.append(f"{identifier} 引用了不存在的叙事编号：{ref}")
 
             # 仅对精确到场次的实际位置做结构核对；“EP001（场次待核）”不伪造场次，也不做自动语义判断。
             for label, value in (("实际出现", cells[8]), ("实际回收", cells[10])):
-                for scene in re.findall(r"EP0*\\d+-SC0*\\d+", value):
-                    ep_match = re.match(r"EP0*(\\d+)", scene)
+                for scene in re.findall(r"EP0*\d+-SC0*\d+", value):
+                    ep_match = re.match(r"EP0*(\d+)", scene)
                     ep = f"EP{int(ep_match.group(1)):03d}"
                     files = episode_files(base, "scripts", ep)
                     if len(files) != 1:
                         result.errors.append(f"{identifier} {label}位置 {scene} 对应剧本数量应为 1，实际 {len(files)}")
                         continue
                     content = read_text(files[0])
-                    if canonical_scene(scene) not in [canonical_scene(m.group(1)) for m in re.finditer(r"^###\\s+(EP\\d+-SC\\d+)", content, re.M)]:
+                    if canonical_scene(scene) not in [canonical_scene(m.group(1)) for m in re.finditer(r"^###\s+(EP\d+-SC\d+)", content, re.M)]:
                         result.errors.append(f"{identifier} {label}位置 {scene} 未在对应剧本中找到场次标题")
 
         result.warnings.append("自动检查只核对编号、状态、关联和可定位场次；伏笔是否自然、信息是否有效、回收是否有说服力仍须 P7 人工审读")
