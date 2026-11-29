@@ -1,7 +1,7 @@
 ---
 name: historical-case-screenwriting
 description: 基于司法史料、判案笔记和历史案例进行案件故事改编与剧本创作，涵盖 P0 文献取材、P1 原案拆解、P2 改编设计、P3 案件构建、P4 故事设计、P5 剧集规划、P6 剧本创作、P7 审查修订及 Finalize 定稿归档。
-version: 2.3.0
+version: 2.4.0
 ---
 
 # Historical Case to Screenplay
@@ -36,20 +36,20 @@ version: 2.3.0
 | P6 | 剧本创作 | 将批准的单集规划转化为可拍摄文本 | 分场大纲、剧本正文 |
 | P7 | 审查修订 | 诊断问题、按授权范围修订并复审 | 审查报告、修订记录、复审结论 |
 
-完整输入、产出、审批、交接、变更影响和同步要求见 references/stage-contracts.md。阶段方法文件如下：
+阶段入口只负责路由到对应方法规范；每份方法规范内部定义本阶段的输入、产物契约、作者确认、交接条件，并明确链接本阶段必读模板和辅助规范。进入阶段时只读取当前阶段方法规范及其列出的关联资源，不需要加载其他阶段的契约。
 
-| 阶段 | 方法规范 | 模板 |
-|---|---|---|
-| P0 | references/P0-source-research.md | templates/source-case-record.md |
-| P1 | references/P1-case-extraction.md | templates/case-analysis.md |
-| P2 | references/P2-adaptation-design.md | templates/adaptation-proposal.md |
-| P3 | references/P3-case-construction.md | templates/case-outline.md、templates/evidence-matrix.md |
-| P4 | references/P4-story-outline.md | templates/story-outline.md、templates/character-bible.md |
-| P5 | references/P5-episode-planning.md | templates/series-outline.md、templates/episode-outline.md |
-| P6 | references/P6-screenplay-drafting.md、references/screenplay-format.md | templates/scene-outline.md |
-| P7 | references/P7-script-review.md | templates/review-report.md |
+| 阶段 | 方法规范 |
+|---|---|
+| P0 | [references/P0-source-research.md](references/P0-source-research.md) |
+| P1 | [references/P1-case-extraction.md](references/P1-case-extraction.md) |
+| P2 | [references/P2-adaptation-design.md](references/P2-adaptation-design.md) |
+| P3 | [references/P3-case-construction.md](references/P3-case-construction.md) |
+| P4 | [references/P4-story-outline.md](references/P4-story-outline.md) |
+| P5 | [references/P5-episode-planning.md](references/P5-episode-planning.md) |
+| P6 | [references/P6-screenplay-drafting.md](references/P6-screenplay-drafting.md) |
+| P7 | [references/P7-script-review.md](references/P7-script-review.md) |
 
-进入阶段前先读取对应规范和模板。模板是结构起点，可按项目删并扩展，不得为填表编造事实。已有文件先读取并增量更新，不无故覆盖用户内容。项目初始化时复制 templates/project-config.toml 到项目的 project/project-config.toml；项目正文写入项目目录，不得修改技能包内模板原件。
+模板是结构起点，可按项目删并扩展，不得为填表编造事实。已有文件先读取并增量更新，不无故覆盖用户内容。项目初始化时复制 templates/project-config.toml 到项目的 project/project-config.toml；项目正文写入项目目录，不得修改技能包内模板原件。
 
 ## 项目与单元目录
 
@@ -66,7 +66,7 @@ version: 2.3.0
 
 ## 阶段门禁
 
-每个阶段交付前必须按 `references/stage-contracts.md` 中的“阶段验证器调用”表运行对应命令。P0—P7 方法文件也分别列出命令和检查边界；不得只在技能开发时测试脚本，却在日常阶段交付时跳过对应验证。验证 FAIL/WARNING 的处理和作者审批规则以阶段契约为准。
+每个阶段的产物契约、作者确认点、交接条件和阶段验证命令均写在对应 P0—P7 方法规范内。进入阶段时只需读取当前方法规范及其“关联资源”列出的文件；验证 FAIL/WARNING 的处理和作者审批规则以该阶段方法规范为准。
 
 - P0 原案资料卡完成后，先让用户确认取材案件。
 - P1 拆解完成后，提交史料事实、推断和缺失信息供用户确认。
@@ -92,7 +92,7 @@ version: 2.3.0
 
 状态统一使用 DRAFT、REVIEW、APPROVED、FINAL、SUPERSEDED。未经用户明确确认不得标记 APPROVED 或 FINAL。状态表达作者确认程度，不表达质量分数。
 
-重要产物记录文档类型、阶段、状态、版本、所属单元/集数、上游依据和更新信息。修改已批准产物时，先说明变更原因和影响范围；同步更新受影响下游文件，或明确列出尚未同步项。被替代版本标记 SUPERSEDED，并保留追溯关系。具体同步规则见 references/stage-contracts.md。
+重要产物记录文档类型、阶段、状态、版本、所属单元/集数、上游依据和更新信息。修改已批准产物时，先说明变更原因和影响范围；同步更新受影响下游文件，或明确列出尚未同步项。被替代版本标记 SUPERSEDED，并保留追溯关系。具体变更影响由当前阶段方法规范中的产物契约和 Finalize 规范共同约束；阶段方法规范应列明本阶段产物的直接上下游。
 
 ## 稳定 ID 与审查等级
 
