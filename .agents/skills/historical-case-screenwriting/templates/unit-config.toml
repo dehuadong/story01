@@ -19,8 +19,8 @@ adaptation_type = "待确认"
 
 [unit.format]
 medium = "screenplay"
-total_episodes = 0
-episode_duration_minutes = 0
+total_episodes = 0 # 0 表示尚未确定
+episode_duration_minutes = 0 # 0 表示尚未确定
 
 [workflow]
 current_stage = "P0"
