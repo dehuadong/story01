@@ -73,3 +73,14 @@
 - 关键证据能支持结论且承认其局限；
 - 结局不是单靠突然认罪或巧合；
 - 文学虚构与史料事实仍可区分。
+
+## 阶段验证命令
+
+完成案件真实经过、人物关系/知情边界和证据矩阵后执行：
+
+```bash
+python .agents/skills/historical-case-screenwriting/scripts/validate.py stage --unit 001 --stage P3
+python .agents/skills/historical-case-screenwriting/scripts/validate.py evidence --unit 001
+```
+
+证据矩阵检查主要识别 EV/CL/PF 编号重复、关键字段缺失和计划证据状态。它不能判断某项证据是否足以证明杀人、共谋或主观明知；该判断仍需逐项人工审查。
