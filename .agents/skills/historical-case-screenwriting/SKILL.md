@@ -1,7 +1,7 @@
 ---
 name: historical-case-screenwriting
 description: 基于司法史料、判案笔记和历史案例进行案件故事改编与剧本创作，涵盖 P0 文献取材、P1 原案拆解、P2 改编设计、P3 案件构建、P4 故事设计、P5 剧集规划、P6 剧本创作和 P7 审查修订。
-version: 2.0.0
+version: 2.1.0
 ---
 
 # Historical Case to Screenplay
@@ -105,3 +105,22 @@ version: 2.0.0
 ## 最终链路
 
 P0 文献取材 → P1 原案拆解 → P2 改编设计 → P3 案件构建 → P4 故事设计 → P5 剧集规划 → P6 剧本创作 → P7 审查修订。
+
+
+## 配置、叙事台账与自动验证（v2.1）
+
+项目根目录的 `project/project-config.yaml` 只管理全项目通用规范；每个单元的 `unit-config.yaml` 管理本单元史料来源、目标时代、规格、当前阶段、审批记录和产物路径。执行前必须读取两级配置，不得将项目级与单元级信息混放。
+
+P4—P7 使用单元级 `outline/叙事信息台账.md` 追踪悬念、钩子、伏笔、回收和一般待兑现项。类型、编号、阶段职责见 `references/narrative-information.md`；模板见 `templates/narrative-ledger.md`。台账不代替故事纲要或剧本，也不要求机械制造钩子。
+
+证据矩阵区分待证明事实 PF、调查线索 CL 和证据 EV。计划取得的材料不得写成已取得证据；证据必须说明来源、取得过程、证明范围与局限。旧版 EV 汇总表采用兼容验证，不得自动推断或重编号。
+
+验证脚本位于 `scripts/`，Node.js 20+，依赖在该目录执行 `npm install` 安装。命令从仓库根目录执行：
+- `node .agents/skills/historical-case-screenwriting/scripts/validate-config.mjs`
+- `node .agents/skills/historical-case-screenwriting/scripts/validate-stage.mjs --unit 001 --stage P7`
+- `node .agents/skills/historical-case-screenwriting/scripts/validate-evidence.mjs --unit 001`
+- `node .agents/skills/historical-case-screenwriting/scripts/validate-narrative.mjs --unit 001`
+- `node .agents/skills/historical-case-screenwriting/scripts/validate-episode.mjs --unit 001 --episode EP002`
+- `node .agents/skills/historical-case-screenwriting/scripts/validate-final.mjs --unit 001 --episode EP002`
+
+自动检查只负责结构、字段、编号、路径、状态和可识别引用。证据是否足以证明结论、史实是否准确、人物动机是否成立、伏笔是否自然，仍由 P7 人工审查。脚本不得修改创作正文；PASS 不等于作者批准定稿。

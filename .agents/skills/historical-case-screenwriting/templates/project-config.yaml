@@ -1,46 +1,21 @@
+schema_version: 1
 project:
+  id: ""
   name: ""
-  version: "1.0.0"
-  status: "IN_PROGRESS"
-  medium: "剧本"
-source:
-  works: []
-  case_title: ""
-  incident_period: ""
-  source_compilation_period: ""
-  source_coverage: ""
-  source_quality: "待评估"
-adaptation:
-  target_period: "待确认"
-  setting: "待确认"
-  genre: "司法悬疑"
-  tone: "待确认"
-  freedom: "保留案件内核，允许合理扩展"
-series:
-  format: "待确认"
-  total_episodes: null
-  episode_duration_minutes: null
-workflow:
-  current_stage: "01-source-research"
-  stages:
-    source_research: "NOT_STARTED"
-    case_extraction: "NOT_STARTED"
-    adaptation_design: "NOT_STARTED"
-    case_construction: "NOT_STARTED"
-    story_outline: "NOT_STARTED"
-    episode_planning: "NOT_STARTED"
-    screenplay_drafting: "NOT_STARTED"
-    script_review: "NOT_STARTED"
-approval:
-  source_case: false
-  case_extraction: false
-  adaptation_design: false
-  case_construction: false
-  story_outline: false
-  episode_planning: false
-constraints:
-  distinguish_fact_inference_fiction: true
-  require_source_traceability: true
-  require_evidence_logic: true
-  require_historical_context_check: true
-  review_read_only_by_default: true
+  status: IN_PROGRESS
+  medium: screenplay
+  language: zh-CN
+  unit_root: units
+conventions:
+  stages: [P0, P1, P2, P3, P4, P5, P6, P7]
+  artifact_statuses: [DRAFT, REVIEW, APPROVED, FINAL, SUPERSEDED]
+  review_severities: [CRITICAL, HIGH, MEDIUM, LOW]
+  id_prefixes: {source: SRC, fact: F, character: C, event: E, decision: D, clue: CL, evidence: EV, scene: S, review: R}
+  narrative_id_prefixes: {question: N, hook: H, foreshadow: FB, payoff: P, open_item: O}
+validation:
+  config_required: true
+  evidence_matrix_required: true
+  narrative_ledger_required: true
+  episode_scene_alignment: true
+  final_requires_closed_critical_high: true
+  allow_open_long_arc_items: true
