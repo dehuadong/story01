@@ -3,7 +3,7 @@
 
 ## 关联资源（进入本阶段时读取）
 
-- [原案资料卡（上游产物）](source-case-record.md)
+- [原案资料卡（上游产物）](../templates/source-case-record.md)
 - [原案拆解报告模板](../templates/case-analysis.md)
 
 ## 目标
