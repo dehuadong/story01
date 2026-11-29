@@ -1,0 +1,98 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+from validate import (
+    validate_config, validate_stage, validate_evidence, validate_narrative,
+    validate_episode, validate_final,
+)
+
+
+class ValidatorTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        self.unit = self.root / "units/001-fixture"
+        self.unit.mkdir(parents=True)
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def write(self, relative, content):
+        path = self.root / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8")
+        return path
+
+    def test_config_rejects_missing_project_toml(self):
+        result = validate_config(self.root)
+        self.assertFalse(result.ok)
+        self.assertIn("project/project-config.toml", result.errors[0])
+
+    def test_evidence_duplicate_id_fails(self):
+        self.write("units/001-fixture/case/证据矩阵.md",
+                   "| 编号 | 证据 | 来源 | 可支持 | 局限 | 状态 |\n|---|---|---|---|---|---|\n| EV001 | a | b | c | d | 已取得 |\n| EV001 | e | f | g | h | 已取得 |\n")
+        result = validate_evidence("001", self.root)
+        self.assertFalse(result.ok)
+        self.assertTrue(any("编号重复" in x for x in result.errors))
+
+    def test_narrative_duplicate_id_fails(self):
+        header = "| 编号 | 类型 | 内容 | 首次出现 | 表层 | 意义 | 知情边界 | 计划推进/回收 | 回收方式 | 关联项 | 状态 |\n|---|---|---|---|---|---|---|---|---|---|---|\n"
+        row = "| H001 | 钩子 | x | EP001 | x | x | x | EP004 | x | N001 | SEEDED |\n"
+        self.write("units/001-fixture/outline/叙事信息台账.md", header + row + row)
+        result = validate_narrative("001", root=self.root)
+        self.assertFalse(result.ok)
+        self.assertTrue(any("编号重复" in x for x in result.errors))
+
+    def test_overdue_payoff_fails(self):
+        header = "| 编号 | 类型 | 内容 | 首次出现 | 表层 | 意义 | 知情边界 | 计划推进/回收 | 回收方式 | 关联项 | 状态 |\n|---|---|---|---|---|---|---|---|---|---|---|\n"
+        row = "| FB001 | 伏笔 | x | EP001 | x | x | x | EP003 | 揭示 | N001 | SEEDED |\n"
+        self.write("units/001-fixture/outline/叙事信息台账.md", header + row)
+        result = validate_narrative("001", "EP004", self.root)
+        self.assertFalse(result.ok)
+        self.assertTrue(any("超过计划回收集" in x for x in result.errors))
+
+    def test_future_long_arc_does_not_fail(self):
+        header = "| 编号 | 类型 | 内容 | 首次出现 | 表层 | 意义 | 知情边界 | 计划推进/回收 | 回收方式 | 关联项 | 状态 |\n|---|---|---|---|---|---|---|---|---|---|---|\n"
+        row = "| FB001 | 伏笔 | x | EP001 | x | x | x | EP005 | 揭示 | N001 | SEEDED |\n"
+        self.write("units/001-fixture/outline/叙事信息台账.md", header + row)
+        result = validate_narrative("001", "EP004", self.root)
+        self.assertTrue(result.ok, result.errors)
+
+    def test_stage_p6_requires_p5_confirmation(self):
+        self.write("units/001-fixture/unit-config.toml", '''schema_version = 1
+[workflow]
+current_stage = "P6"
+[workflow.stage_status]
+P6 = "IN_PROGRESS"
+[approval.P5]
+status = "PENDING"
+''')
+        result = validate_stage("001", "P6", self.root)
+        self.assertTrue(any("P5" in x and "作者确认" in x for x in result.errors))
+
+    def test_episode_missing_scene_fails(self):
+        self.write("units/001-fixture/scripts/EP003-draft.md", "- 状态：DRAFT\n### EP03-SC001 场景\n")
+        self.write("units/001-fixture/outline/分集纲要/EP003-plan.md", "### EP003-SC001\n### EP003-SC002\n")
+        result = validate_episode("001", "EP003", self.root)
+        self.assertFalse(result.ok)
+        self.assertTrue(any("遗漏分集纲要场次" in x for x in result.errors))
+
+    def test_final_gate_rejects_draft(self):
+        self.write("project/project-config.toml", 'schema_version = 1\n')
+        self.write("units/001-fixture/unit-config.toml", '''schema_version = 1
+[approval.P5]
+status = "PENDING"
+[approval.P6]
+status = "REVIEW"
+''')
+        self.write("units/001-fixture/scripts/EP002-draft.md", "- 状态：DRAFT\n")
+        self.write("units/001-fixture/outline/分集纲要/EP002-plan.md", "outline")
+        self.write("units/001-fixture/case/证据矩阵.md", "matrix")
+        self.write("units/001-fixture/outline/叙事信息台账.md", "ledger")
+        result = validate_final("001", "EP002", self.root)
+        self.assertTrue(any("作者未批准不得定稿" in x for x in result.errors))
+
+
+if __name__ == "__main__":
+    unittest.main()
