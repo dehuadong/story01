@@ -21,6 +21,7 @@ event = "E"
 decision = "D"
 clue = "CL"
 evidence = "EV"
+proof_task = "PF"
 scene = "S"
 review = "R"
 
