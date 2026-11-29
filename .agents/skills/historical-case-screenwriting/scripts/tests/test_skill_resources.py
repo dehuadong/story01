@@ -42,6 +42,7 @@ class TestSkillResourceContracts(unittest.TestCase):
                 for target in links:
                     if target.startswith(("https://", "http://", "#")):
                         continue
+                    target = target.split("#", 1)[0]
                     resolved = (path.parent / target).resolve()
                     self.assertTrue(resolved.is_file(), f"{stage} has broken resource link: {target}")
 
