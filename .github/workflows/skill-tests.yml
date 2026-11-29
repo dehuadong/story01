@@ -13,6 +13,9 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - ".agents/skills/historical-case-screenwriting/SKILL.md"
+      - ".agents/skills/historical-case-screenwriting/references/**"
+      - ".agents/skills/historical-case-screenwriting/templates/**"
       - ".agents/skills/historical-case-screenwriting/scripts/**"
       - ".github/workflows/skill-tests.yml"
 
