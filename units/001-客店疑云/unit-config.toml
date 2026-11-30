@@ -108,8 +108,25 @@ finalized = "2026-11-30"
 scope = "episode"
 
 [approval.EP006]
-status = "APPROVED"
+status = "FINAL"
 artifact = "outline/分集纲要/EP006-少了一包.md"
 version = "0.1"
 approved = "2026-11-30"
+finalized = "2026-11-30"
+scope = "episode"
+
+[approval.EP006_P6]
+status = "FINAL"
+artifact = "scripts/EP006-少了一包-剧本.md"
+version = "0.2"
+approved = "2026-11-30"
+finalized = "2026-11-30"
+scope = "episode"
+
+[approval.EP006_P7]
+status = "FINAL"
+artifact = "reviews/EP006-少了一包-P7审查与修订记录.md"
+version = "0.2"
+approved = "2026-11-30"
+finalized = "2026-11-30"
 scope = "episode"
