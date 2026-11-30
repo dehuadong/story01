@@ -75,7 +75,8 @@ story_outline = "outline/故事纲要.md"
 
 episode_outlines = "outline/分集纲要"
 scripts = "scripts"
-reviews = "reviews"\nnarrative_ledger = "tracking/叙事信息台账.md"
+reviews = "reviews"
+narrative_ledger = "tracking/叙事信息台账.md"
 
 [constraints]
 preserve_source_adaptation_boundary = true
