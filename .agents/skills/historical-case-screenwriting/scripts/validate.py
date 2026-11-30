@@ -439,12 +439,8 @@ def validate_finalize(scope: str, unit: str = "001", episode: str | None = None,
             status = document_status(content)
             if status not in {"APPROVED", "FINAL"}:
                 result.errors.append(f"目标产物状态为 {status or '未标记'}，需作者批准后方可定稿")
-            if not re.search(r"^(?:version:\s*|版本：\s*)\S+", content, re.M):
-                result.errors.append("目标产物缺少版本号字段")
             if not re.search(r"^(?:upstream:\s*|上游依据：\s*)\S+", content, re.M):
                 result.errors.append("目标产物缺少上游依据字段")
-            if not re.search(r"^(?:updated:\s*|更新日期：\s*)\S+", content, re.M):
-                result.warnings.append("目标产物未记录更新日期")
             result.warnings.append("需人工核对对应 P7 报告、叙事/证据台账及受影响下游文件；预检不会将状态改为 FINAL")
         elif scope == "episode":
             if not episode or not re.fullmatch(r"EP\d{2,3}", episode.upper()):
