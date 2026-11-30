@@ -304,7 +304,7 @@ def preferred_version_file(paths: list[Path]) -> Path | None:
 
     def version_key(path: Path) -> tuple[int, ...]:
         content = read_text(path)
-        match = re.search(r"^(?:version:\\s*|-\\s*版本：\\s*)([0-9]+(?:\\.[0-9]+)*)", content, re.M)
+        match = re.search(r"^(?:version:\s*|-\s*版本：\s*)([0-9]+(?:\.[0-9]+)*)", content, re.M)
         if not match:
             return ()
         return tuple(int(part) for part in match.group(1).split("."))
