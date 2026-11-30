@@ -8,6 +8,5 @@ status: DRAFT
 
 | 编号 | 类型 | 事项 | 首次出现 | 当前进展/知情边界 | 下一步/回收条件 | 实际文本位置 | 关联项 | 状态 |
 |---|---|---|---|---|---|---|---|---|
-| N001 | 悬念 |  |  |  |  |  |  | PLANNED |
 
 状态：PLANNED、SEEDED、ACTIVE、PARTIAL、PAID_OFF、DEFERRED、DROPPED、OPEN。
