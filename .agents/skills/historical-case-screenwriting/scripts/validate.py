@@ -274,7 +274,7 @@ def validate_narrative(unit: str, through_episode: str | None = None, root: Path
                     result.warnings.append(f"{identifier} 实际位置 {scene} 对应多个剧本版本，需人工确认引用版本")
                     continue
                 content = read_text(files[0])
-                if canonical_scene(scene) not in [canonical_scene(m.group(1)) for m in re.finditer(r"^###\s+(EP\d+-SC\d+)", content, re.M)]:
+                if canonical_scene(scene) not in [canonical_scene(m.group(1)) for m in re.finditer(r"^#{2,3}\s+(EP\d+-SC\d+)", content, re.M)]:
                     result.errors.append(f"{identifier} 实际位置 {scene} 未在对应剧本中找到场次标题")
         if not rows:
             result.warnings.append("当前状态台账没有需要持续追踪的条目")
@@ -317,7 +317,7 @@ def validate_episode(unit: str, episode: str, root: Path = ROOT) -> Result:
                 result.errors.append(ep + " 章节细纲状态为 " + str(plan_status or "未标记") + "，作者未确认不得进入正式剧本创作")
         if len(scripts) == 1 and len(plans) == 1:
             script, plan = read_text(scripts[0]), read_text(plans[0])
-            scene_pattern = re.compile(r"^###\s+(EP\d+-SC\d+)", re.M)
+            scene_pattern = re.compile(r"^#{2,3}\s+(EP\d+-SC\d+)", re.M)
             scenes = [canonical_scene(m.group(1)) for m in scene_pattern.finditer(script)]
             planned = [canonical_scene(m.group(1)) for m in scene_pattern.finditer(plan)]
             if not scenes:
