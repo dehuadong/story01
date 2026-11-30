@@ -50,9 +50,6 @@ artifact = "case/案件真实经过.md"
 [approval.P4]
 status = "REVIEW"
 artifact = "outline/故事纲要.md"
-[approval.P5]
-status = "REVIEW"
-artifact = "outline/分集纲要"
 [approval.P6]
 status = "REVIEW"
 artifact = "scripts/EP004-验尸-剧本.md"
@@ -63,8 +60,6 @@ artifact = "reviews/EP004-第四集剧本审查.md"
 [approval.EP004]
 status = "FINAL"
 artifact = "scripts/EP004-验尸-剧本.md"
-version = "0.3"
-approved = "2026-11-30"
 scope = "episode"
 
 [paths]
@@ -87,71 +82,44 @@ episode_script_requires_approved_outline = true
 [approval.EP005]
 status = "FINAL"
 artifact = "outline/分集纲要/EP005-旧簿.md"
-version = "0.1"
-approved = "2026-11-30"
-finalized = "2026-11-30"
 scope = "episode"
 
 [approval.EP005_P6]
 status = "FINAL"
 artifact = "scripts/EP005-旧簿-剧本.md"
-version = "0.2"
-approved = "2026-11-30"
-finalized = "2026-11-30"
 scope = "episode"
 
 [approval.EP005_P7]
 status = "FINAL"
 artifact = "reviews/EP005-第五集剧本审查.md"
-version = "0.2"
-approved = "2026-11-30"
-finalized = "2026-11-30"
 scope = "episode"
 
 [approval.EP006]
 status = "FINAL"
 artifact = "outline/分集纲要/EP006-少了一包.md"
-version = "0.1"
-approved = "2026-11-30"
-finalized = "2026-11-30"
 scope = "episode"
 
 [approval.EP006_P6]
 status = "FINAL"
 artifact = "scripts/EP006-少了一包-剧本.md"
-version = "0.2"
-approved = "2026-11-30"
-finalized = "2026-11-30"
 scope = "episode"
 
 [approval.EP006_P7]
 status = "FINAL"
 artifact = "reviews/EP006-少了一包-P7审查与修订记录.md"
-version = "0.2"
-approved = "2026-11-30"
-finalized = "2026-11-30"
 scope = "episode"
 
 [approval.EP007]
 status = "FINAL"
 artifact = "outline/分集纲要/EP007-杜头儿.md"
-version = "0.1"
-approved = "2026-11-30"
-finalized = "2026-11-30"
 scope = "episode"
 
 [approval.EP007_P6]
 status = "FINAL"
 artifact = "scripts/EP007-杜头儿-剧本.md"
-version = "0.2"
-approved = "2026-11-30"
-finalized = "2026-11-30"
 scope = "episode"
 
 [approval.EP007_P7]
 status = "FINAL"
 artifact = "reviews/EP007-杜头儿-P7审查报告.md"
-version = "0.4"
-approved = "2026-11-30"
-finalized = "2026-11-30"
 scope = "episode"
