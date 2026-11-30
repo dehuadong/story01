@@ -350,6 +350,10 @@ def validate_final(unit: str, episode: str, root: Path = ROOT) -> Result:
             result.errors.append(f"目标剧本应有且仅有一份，实际 {len(scripts)}")
         if len(plans) != 1:
             result.errors.append(f"目标分集纲要应有且仅有一份，实际 {len(plans)}")
+        if len(plans) == 1:
+            plan_status = document_status(read_text(plans[0]))
+            if plan_status not in {"APPROVED", "FINAL"}:
+                result.errors.append(f"章节细纲状态为 {plan_status or '未标记'}，作者未批准不得定稿")
         if len(scripts) == 1:
             content = read_text(scripts[0])
             match = re.search(r"^status:\s*(\w+)", content, re.M) or re.search(r"^-\s*状态：\s*(DRAFT|REVIEW|APPROVED|FINAL|SUPERSEDED)", content, re.M)
