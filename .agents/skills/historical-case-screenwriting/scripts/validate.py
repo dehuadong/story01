@@ -410,7 +410,7 @@ def validate_final(unit: str, episode: str, root: Path = ROOT) -> Result:
 def document_status(content: str) -> str | None:
     match = re.search(r"^status:\s*([A-Z_]+)\s*$", content, re.M)
     if not match:
-        match = re.search(r"^-\s*状态：\s*(DRAFT|REVIEW|APPROVED|FINAL|SUPERSEDED)\s*$", content, re.M)
+        match = re.search(r"^-\s*状态：\s*(DRAFT|REVIEW|APPROVED|FINAL|SUPERSEDED)(?=$|[\s（(])", content, re.M)
     return match.group(1) if match else None
 
 
