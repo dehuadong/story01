@@ -66,7 +66,7 @@ class TestSkillResourceContracts(unittest.TestCase):
         episode = (SKILL_DIR / "templates/episode-outline.md").read_text(encoding="utf-8")
         review = (SKILL_DIR / "templates/review-report.md").read_text(encoding="utf-8")
         self.assertIn("跨集信息承接", episode)
-        self.assertIn("叙事信息核对（N / H / FB / P / O）", review)
+        self.assertIn("当前叙事信息核对", review)
         self.assertFalse((SKILL_DIR / "templates/scene-outline.md").exists())
         self.assertFalse((SKILL_DIR / "templates/series-outline.md").exists())
 
