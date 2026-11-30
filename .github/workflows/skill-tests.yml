@@ -1,4 +1,4 @@
-name: Skill Validator Tests — current-state documentation model
+name: Skill Validator Tests — final documentation checks
 
 on:
   push:
