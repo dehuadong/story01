@@ -60,6 +60,13 @@ artifact = "scripts/EP004-验尸-剧本.md"
 status = "REVIEW"
 artifact = "reviews/EP004-第四集剧本审查.md"
 
+[approval.EP004]
+status = "FINAL"
+artifact = "scripts/EP004-验尸-剧本.md"
+version = "0.3"
+approved = "2026-11-30"
+scope = "episode"
+
 [paths]
 source_record = "source/原案资料.md"
 case_outline = "case/案件真实经过.md"
