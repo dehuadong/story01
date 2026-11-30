@@ -94,11 +94,15 @@ scope = "episode"
 [approval.EP005_P6]
 status = "FINAL"
 artifact = "scripts/EP005-旧簿-剧本.md"
-version = "0.1"
+version = "0.2"
+approved = "2026-11-30"
+finalized = "2026-11-30"
 scope = "episode"
 
 [approval.EP005_P7]
 status = "FINAL"
 artifact = "reviews/EP005-第五集剧本审查.md"
 version = "0.2"
+approved = "2026-11-30"
+finalized = "2026-11-30"
 scope = "episode"
