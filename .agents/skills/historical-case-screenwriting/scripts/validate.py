@@ -297,6 +297,21 @@ def episode_files(base: Path, folder: str, episode: str) -> list[Path]:
     return sorted(p for p in directory.iterdir() if p.is_file() and p.name.startswith(episode + "-") and p.suffix == ".md") if directory.is_dir() else []
 
 
+def preferred_version_file(paths: list[Path]) -> Path | None:
+    """Choose the highest declared artifact version when old and draft versions coexist."""
+    if not paths:
+        return None
+
+    def version_key(path: Path) -> tuple[int, ...]:
+        content = read_text(path)
+        match = re.search(r"^(?:version:\\s*|-\\s*版本：\\s*)([0-9]+(?:\\.[0-9]+)*)", content, re.M)
+        if not match:
+            return ()
+        return tuple(int(part) for part in match.group(1).split("."))
+
+    return max(paths, key=version_key)
+
+
 def validate_episode(unit: str, episode: str, root: Path = ROOT) -> Result:
     result = Result(f"{episode} 单集结构验证")
     ep = episode.upper()
@@ -307,8 +322,10 @@ def validate_episode(unit: str, episode: str, root: Path = ROOT) -> Result:
         base = unit_dir(unit, root)
         scripts = episode_files(base, "scripts", ep)
         plans = episode_files(base, "outline/分集纲要", ep)
-        if len(scripts) != 1:
-            result.errors.append(f"{ep} 剧本应有且仅有一份，实际 {len(scripts)}")
+        if not scripts:
+            result.errors.append(f"{ep} 缺少剧本")
+        elif len(scripts) > 1:
+            result.warnings.append(f"{ep} 存在多个剧本版本，按版本号最高者进行结构核对")
         if len(plans) != 1:
             result.errors.append(f"{ep} 分集纲要应有且仅有一份，实际 {len(plans)}")
         if len(plans) == 1:
@@ -353,16 +370,18 @@ def validate_final(unit: str, episode: str, root: Path = ROOT) -> Result:
         
         scripts = episode_files(base, "scripts", ep)
         plans = episode_files(base, "outline/分集纲要", ep)
-        if len(scripts) != 1:
-            result.errors.append(f"目标剧本应有且仅有一份，实际 {len(scripts)}")
+        if not scripts:
+            result.errors.append("目标集缺少剧本")
+        elif len(scripts) > 1:
+            result.warnings.append("目标集存在多个剧本版本，按版本号最高者检查当前稿")
         if len(plans) != 1:
             result.errors.append(f"目标分集纲要应有且仅有一份，实际 {len(plans)}")
         if len(plans) == 1:
             plan_status = document_status(read_text(plans[0]))
             if plan_status not in {"APPROVED", "FINAL"}:
                 result.errors.append(f"章节细纲状态为 {plan_status or '未标记'}，作者未批准不得定稿")
-        if len(scripts) == 1:
-            content = read_text(scripts[0])
+        if scripts:
+            content = read_text(preferred_version_file(scripts))
             match = re.search(r"^status:\s*(\w+)", content, re.M) or re.search(r"^-\s*状态：\s*(DRAFT|REVIEW|APPROVED|FINAL|SUPERSEDED)", content, re.M)
             status = match.group(1) if match else None
             if status not in {"APPROVED", "FINAL"}:
@@ -438,8 +457,9 @@ def validate_finalize(scope: str, unit: str = "001", episode: str | None = None,
             scripts = episode_files(base, "scripts", ep)
             plans = episode_files(base, "outline/分集纲要", ep)
             for label, paths in (("剧本", scripts), ("分集纲要", plans)):
-                if len(paths) == 1:
-                    status = document_status(read_text(paths[0]))
+                selected = preferred_version_file(paths) if label == "剧本" else (paths[0] if len(paths) == 1 else None)
+                if selected is not None:
+                    status = document_status(read_text(selected))
                     if status not in {"APPROVED", "FINAL"}:
                         result.errors.append(f"{label}状态为 {status or '未标记'}，需作者批准")
             reviews = episode_files(base, "reviews", ep)
