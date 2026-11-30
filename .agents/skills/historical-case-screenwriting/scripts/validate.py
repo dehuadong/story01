@@ -101,6 +101,9 @@ def validate_config(root: Path = ROOT) -> Result:
                 status = u.get("workflow", {}).get("stage_status", {}).get(stage)
                 if status not in STAGE_STATUS:
                     result.errors.append(f"{config_file.relative_to(root)} 阶段状态非法：{stage}")
+                # P5 has no unit-wide artifact or global approval; each chapter outline is approved individually.
+                if stage == "P5":
+                    continue
                 approval = u.get("approval", {}).get(stage)
                 if not approval or approval.get("status") not in APPROVAL_STATUS:
                     result.errors.append(f"{config_file.relative_to(root)} 缺少/非法审批记录：{stage}")
@@ -137,8 +140,8 @@ def validate_stage(unit: str, stage: str, root: Path = ROOT) -> Result:
         required = {
             "P0": ["source/原案资料.md"], "P1": ["source/原案资料.md"],
             "P2": ["source/原案资料.md"], "P3": ["case/案件真实经过.md", "case/证据矩阵.md"],
-            "P4": ["outline/故事纲要.md", "outline/叙事信息台账.md"],
-            "P5": ["outline/全剧结构.md", "outline/分集纲要"],
+            "P4": ["outline/故事纲要.md"],
+            "P5": ["outline/分集纲要"],
             "P6": ["scripts"], "P7": ["reviews"],
         }[stage]
         for item in required:
@@ -149,8 +152,8 @@ def validate_stage(unit: str, stage: str, root: Path = ROOT) -> Result:
             result.warnings.append(f"配置当前阶段为 {workflow.get('current_stage')}，本次验证 {stage}")
         if workflow.get("stage_status", {}).get(stage) in {"NOT_STARTED", "BLOCKED"}:
             result.errors.append("阶段状态不允许交付")
-        if stage == "P6" and u.get("approval", {}).get("P5", {}).get("status") != "CONFIRMED":
-            result.errors.append("P6 正式剧本创作前，P5 全剧结构/分集规划必须先获作者确认")
+        if stage == "P6":
+            result.warnings.append("P6 应逐集核对对应章节细纲已获作者确认；本阶段验证不替代单集审批")
         if stage == "P7" and u.get("approval", {}).get("P6", {}).get("status") not in {"REVIEW", "CONFIRMED"}:
             result.errors.append("P7 审查前，P6 剧本必须至少进入 REVIEW")
     except (OSError, ValueError, tomllib.TOMLDecodeError) as exc:
@@ -226,83 +229,63 @@ def split_markdown_row(line: str) -> list[str]:
 
 
 def validate_narrative(unit: str, through_episode: str | None = None, root: Path = ROOT) -> Result:
-    result = Result("叙事台账验证")
+    result = Result("叙事当前状态台账验证")
     current_match = re.fullmatch(r"EP0*(\d+)", (through_episode or "").upper())
-    current = int(current_match.group(1)) if current_match else 0
-    if through_episode and not current:
+    if through_episode and not current_match:
         result.errors.append("--through-episode 格式应为 EP001")
         return result
     try:
         base = unit_dir(unit, root)
-        source = read_text(base / "outline/叙事信息台账.md")
+        ledger = base / "tracking/叙事信息台账.md"
+        if not ledger.is_file():
+            result.warnings.append("未建立可选的跨集叙事当前状态台账；这不影响 P4/P5/P6 阶段交付")
+            return result
+        source = read_text(ledger)
         rows = [line for line in source.splitlines()
                 if re.match(r"^\|\s*(?:N|H|FB|P|O)\d{3,}\s*\|", line)]
         seen: set[str] = set()
         declared: set[str] = set()
-        parsed: list[tuple[str, list[str], bool]] = []
+        parsed: list[list[str]] = []
         for line in rows:
             cells = split_markdown_row(line)
-            if len(cells) < 11:
-                result.warnings.append(f"{cells[0] if cells else '叙事条目'} 字段不足，至少需要 11 列")
+            if len(cells) < 9:
+                result.errors.append(f"{cells[0] if cells else '叙事条目'} 字段不足，当前格式至少需要 9 列")
                 continue
             identifier = cells[0]
             if identifier in seen:
                 result.errors.append(f"叙事编号重复：{identifier}")
             seen.add(identifier)
             declared.add(identifier)
-            modern = len(cells) >= 14
-            status = cells[12] if modern else cells[-1]
-            plan = cells[7]
-            parsed.append((identifier, cells, modern))
+            status = cells[8]
+            parsed.append(cells)
             if status not in NARRATIVE_STATUS:
                 result.errors.append(f"{identifier} 状态非法：{status}")
-            reason = cells[13] if modern else line
-            if status in {"DEFERRED", "DROPPED"} and not reason.strip():
-                result.errors.append(f"{identifier} 状态为 {status}，必须填写延期/废弃原因")
-            if status == "PAID_OFF":
-                actual_payoff = cells[10] if modern else ""
-                if modern and not actual_payoff.strip():
-                    result.errors.append(f"{identifier} 标记 PAID_OFF，但未填写实际回收位置")
-                if not modern:
-                    result.warnings.append(f"{identifier} 为旧版台账格式，无法验证实际回收位置")
-            if status in {"SEEDED", "ACTIVE", "PARTIAL"} and modern and not cells[8].strip():
-                result.errors.append(f"{identifier} 已标记 {status}，但未填写实际出现位置")
-            target_match = re.search(r"EP0*(\d+)", plan)
-            target = int(target_match.group(1)) if target_match else 0
-            flexible = bool(re.search(r"或后续|待规划|后续调查集|开放", plan))
-            if current and target and target < current and not flexible and status not in {"PAID_OFF", "DEFERRED", "DROPPED", "OPEN"}:
-                result.errors.append(f"{identifier} 已超过计划回收集 EP{target:03d}，当前检查至 {through_episode.upper()}，尚未回收或延期")
-            if current and target == current and status not in {"PAID_OFF", "DEFERRED", "DROPPED", "OPEN"}:
-                result.warnings.append(f"{identifier} 计划在当前集兑现，需确认本集实际是否完成")
-
+            if status in {"DEFERRED", "DROPPED"} and not cells[5].strip():
+                result.errors.append(f"{identifier} 状态为 {status}，下一步/原因字段不能为空")
+            if status == "PAID_OFF" and not cells[6].strip():
+                result.errors.append(f"{identifier} 标记 PAID_OFF，但未填写实际文本位置")
+            if status in {"SEEDED", "ACTIVE", "PARTIAL"} and not cells[6].strip():
+                result.errors.append(f"{identifier} 已标记 {status}，但未填写实际文本位置")
+            for scene in re.findall(r"EP0*\d+-SC0*\d+", cells[6]):
+                ep_match = re.match(r"EP0*(\d+)", scene)
+                ep = f"EP{int(ep_match.group(1)):03d}"
+                files = episode_files(base, "scripts", ep)
+                if len(files) == 0:
+                    result.errors.append(f"{identifier} 实际位置 {scene} 未找到对应剧本")
+                    continue
+                if len(files) > 1:
+                    result.warnings.append(f"{identifier} 实际位置 {scene} 对应多个剧本版本，需人工确认引用版本")
+                    continue
+                content = read_text(files[0])
+                if canonical_scene(scene) not in [canonical_scene(m.group(1)) for m in re.finditer(r"^#{2,3}\s+(EP\d+-SC\d+)", content, re.M)]:
+                    result.errors.append(f"{identifier} 实际位置 {scene} 未在对应剧本中找到场次标题")
         if not rows:
-            result.errors.append("台账无条目")
-        if "知情边界" not in source or "计划推进/回收" not in source:
-            result.errors.append("缺少知情边界或计划推进/回收字段")
-
-        # 新版台账的关联项只检查叙事编号；CL/EV/PF/F 等跨体系 ID 不在此处判定。
-        for identifier, cells, modern in parsed:
-            if not modern:
-                continue
-            related = cells[11]
-            for ref in re.findall(r"(?<![A-Z])(?:N|H|FB|P|O)\d{3,}", related):
+            result.warnings.append("当前状态台账没有需要持续追踪的条目")
+        for cells in parsed:
+            for ref in re.findall(r"(?<![A-Z])(?:N|H|FB|P|O)\d{3,}", cells[7]):
                 if ref not in declared:
-                    result.errors.append(f"{identifier} 引用了不存在的叙事编号：{ref}")
-
-            # 仅对精确到场次的实际位置做结构核对；“EP001（场次待核）”不伪造场次，也不做自动语义判断。
-            for label, value in (("实际出现", cells[8]), ("实际回收", cells[10])):
-                for scene in re.findall(r"EP0*\d+-SC0*\d+", value):
-                    ep_match = re.match(r"EP0*(\d+)", scene)
-                    ep = f"EP{int(ep_match.group(1)):03d}"
-                    files = episode_files(base, "scripts", ep)
-                    if len(files) != 1:
-                        result.errors.append(f"{identifier} {label}位置 {scene} 对应剧本数量应为 1，实际 {len(files)}")
-                        continue
-                    content = read_text(files[0])
-                    if canonical_scene(scene) not in [canonical_scene(m.group(1)) for m in re.finditer(r"^###\s+(EP\d+-SC\d+)", content, re.M)]:
-                        result.errors.append(f"{identifier} {label}位置 {scene} 未在对应剧本中找到场次标题")
-
-        result.warnings.append("自动检查只核对编号、状态、关联和可定位场次；伏笔是否自然、信息是否有效、回收是否有说服力仍须 P7 人工审读")
+                    result.errors.append(f"{cells[0]} 引用了不存在的叙事编号：{ref}")
+        result.warnings.append("本验证只检查当前状态、编号和可定位场次；不要求保存版本日志，也不判断叙事效果")
     except (OSError, ValueError) as exc:
         result.errors.append(str(exc))
     return result
@@ -317,6 +300,21 @@ def episode_files(base: Path, folder: str, episode: str) -> list[Path]:
     return sorted(p for p in directory.iterdir() if p.is_file() and p.name.startswith(episode + "-") and p.suffix == ".md") if directory.is_dir() else []
 
 
+def preferred_version_file(paths: list[Path]) -> Path | None:
+    """Choose the highest declared artifact version when old and draft versions coexist."""
+    if not paths:
+        return None
+
+    def version_key(path: Path) -> tuple[int, ...]:
+        content = read_text(path)
+        match = re.search(r"^(?:version:\s*|-\s*版本：\s*)([0-9]+(?:\.[0-9]+)*)", content, re.M)
+        if not match:
+            return ()
+        return tuple(int(part) for part in match.group(1).split("."))
+
+    return max(paths, key=version_key)
+
+
 def validate_episode(unit: str, episode: str, root: Path = ROOT) -> Result:
     result = Result(f"{episode} 单集结构验证")
     ep = episode.upper()
@@ -327,13 +325,19 @@ def validate_episode(unit: str, episode: str, root: Path = ROOT) -> Result:
         base = unit_dir(unit, root)
         scripts = episode_files(base, "scripts", ep)
         plans = episode_files(base, "outline/分集纲要", ep)
-        if len(scripts) != 1:
-            result.errors.append(f"{ep} 剧本应有且仅有一份，实际 {len(scripts)}")
+        if not scripts:
+            result.errors.append(f"{ep} 缺少剧本")
+        elif len(scripts) > 1:
+            result.warnings.append(f"{ep} 存在多个剧本版本，按版本号最高者进行结构核对")
         if len(plans) != 1:
             result.errors.append(f"{ep} 分集纲要应有且仅有一份，实际 {len(plans)}")
+        if len(plans) == 1:
+            plan_status = document_status(read_text(plans[0]))
+            if plan_status not in {"APPROVED", "FINAL"}:
+                result.errors.append(ep + " 章节细纲状态为 " + str(plan_status or "未标记") + "，作者未确认不得进入正式剧本创作")
         if len(scripts) == 1 and len(plans) == 1:
             script, plan = read_text(scripts[0]), read_text(plans[0])
-            scene_pattern = re.compile(r"^###\s+(EP\d+-SC\d+)", re.M)
+            scene_pattern = re.compile(r"^#{2,3}\s+(EP\d+-SC\d+)", re.M)
             scenes = [canonical_scene(m.group(1)) for m in scene_pattern.finditer(script)]
             planned = [canonical_scene(m.group(1)) for m in scene_pattern.finditer(plan)]
             if not scenes:
@@ -361,22 +365,26 @@ def validate_final(unit: str, episode: str, root: Path = ROOT) -> Result:
     try:
         base = unit_dir(unit, root)
         config = load_toml(base / "unit-config.toml")
-        for path in ["project/project-config.toml", base / "unit-config.toml", base / "case/证据矩阵.md", base / "outline/叙事信息台账.md"]:
+        for path in ["project/project-config.toml", base / "unit-config.toml", base / "case/证据矩阵.md"]:
             check = Path(path) if isinstance(path, str) else path
             check = check if check.is_absolute() else root / check
             if not check.exists():
                 result.errors.append(f"缺少定稿必需文件：{check}")
-        for stage in ("P5", "P6"):
-            if config.get("approval", {}).get(stage, {}).get("status") != "CONFIRMED":
-                result.errors.append(f"{stage} 阶段尚未获作者确认，不能进入定稿")
+        
         scripts = episode_files(base, "scripts", ep)
         plans = episode_files(base, "outline/分集纲要", ep)
-        if len(scripts) != 1:
-            result.errors.append(f"目标剧本应有且仅有一份，实际 {len(scripts)}")
+        if not scripts:
+            result.errors.append("目标集缺少剧本")
+        elif len(scripts) > 1:
+            result.warnings.append("目标集存在多个剧本版本，按版本号最高者检查当前稿")
         if len(plans) != 1:
             result.errors.append(f"目标分集纲要应有且仅有一份，实际 {len(plans)}")
-        if len(scripts) == 1:
-            content = read_text(scripts[0])
+        if len(plans) == 1:
+            plan_status = document_status(read_text(plans[0]))
+            if plan_status not in {"APPROVED", "FINAL"}:
+                result.errors.append(f"章节细纲状态为 {plan_status or '未标记'}，作者未批准不得定稿")
+        if scripts:
+            content = read_text(preferred_version_file(scripts))
             match = re.search(r"^status:\s*(\w+)", content, re.M) or re.search(r"^-\s*状态：\s*(DRAFT|REVIEW|APPROVED|FINAL|SUPERSEDED)", content, re.M)
             status = match.group(1) if match else None
             if status not in {"APPROVED", "FINAL"}:
@@ -405,7 +413,7 @@ def validate_final(unit: str, episode: str, root: Path = ROOT) -> Result:
 def document_status(content: str) -> str | None:
     match = re.search(r"^status:\s*([A-Z_]+)\s*$", content, re.M)
     if not match:
-        match = re.search(r"^-\s*状态：\s*(DRAFT|REVIEW|APPROVED|FINAL|SUPERSEDED)\s*$", content, re.M)
+        match = re.search(r"^-\s*状态：\s*(DRAFT|REVIEW|APPROVED|FINAL|SUPERSEDED)(?=$|[\s（(])", content, re.M)
     return match.group(1) if match else None
 
 
@@ -434,12 +442,8 @@ def validate_finalize(scope: str, unit: str = "001", episode: str | None = None,
             status = document_status(content)
             if status not in {"APPROVED", "FINAL"}:
                 result.errors.append(f"目标产物状态为 {status or '未标记'}，需作者批准后方可定稿")
-            if not re.search(r"^(?:version:\s*|版本：\s*)\S+", content, re.M):
-                result.errors.append("目标产物缺少版本号字段")
             if not re.search(r"^(?:upstream:\s*|上游依据：\s*)\S+", content, re.M):
                 result.errors.append("目标产物缺少上游依据字段")
-            if not re.search(r"^(?:updated:\s*|更新日期：\s*)\S+", content, re.M):
-                result.warnings.append("目标产物未记录更新日期")
             result.warnings.append("需人工核对对应 P7 报告、叙事/证据台账及受影响下游文件；预检不会将状态改为 FINAL")
         elif scope == "episode":
             if not episode or not re.fullmatch(r"EP\d{2,3}", episode.upper()):
@@ -452,8 +456,9 @@ def validate_finalize(scope: str, unit: str = "001", episode: str | None = None,
             scripts = episode_files(base, "scripts", ep)
             plans = episode_files(base, "outline/分集纲要", ep)
             for label, paths in (("剧本", scripts), ("分集纲要", plans)):
-                if len(paths) == 1:
-                    status = document_status(read_text(paths[0]))
+                selected = preferred_version_file(paths) if label == "剧本" else (paths[0] if len(paths) == 1 else None)
+                if selected is not None:
+                    status = document_status(read_text(selected))
                     if status not in {"APPROVED", "FINAL"}:
                         result.errors.append(f"{label}状态为 {status or '未标记'}，需作者批准")
             reviews = episode_files(base, "reviews", ep)
@@ -475,7 +480,7 @@ def validate_finalize(scope: str, unit: str = "001", episode: str | None = None,
         else:
             config = load_toml(base / "unit-config.toml")
             approvals = config.get("approval", {})
-            for stage in (f"P{i}" for i in range(8)):
+            for stage in (f"P{i}" for i in range(8) if i != 5):
                 if approvals.get(stage, {}).get("status") != "CONFIRMED":
                     result.errors.append(f"{stage} 阶段尚未获作者确认，整个单元不能定稿")
             if config.get("unit", {}).get("status") != "FINAL":

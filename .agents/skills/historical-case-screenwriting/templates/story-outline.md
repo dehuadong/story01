@@ -2,7 +2,7 @@
 document: story-outline
 stage: P4
 status: DRAFT
-version: 1.0
+upstream: P3案件底盘与必要人物资料
 ---
 # 单元故事纲要
 
