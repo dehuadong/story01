@@ -70,6 +70,14 @@ class TestSkillResourceContracts(unittest.TestCase):
         self.assertFalse((SKILL_DIR / "templates/scene-outline.md").exists())
         self.assertFalse((SKILL_DIR / "templates/series-outline.md").exists())
 
+    def test_p7_is_current_state_review_not_revision_log(self):
+        p7 = (REFERENCES / "P7-script-review.md").read_text(encoding="utf-8")
+        template = (SKILL_DIR / "templates/review-report.md").read_text(encoding="utf-8")
+        self.assertIn("不设置 OPEN、FIXED、DEFERRED、ACCEPTED 等处理状态", p7)
+        self.assertIn("不产出修订记录、授权记录", p7)
+        self.assertIn("不记录作者授权、修改过程", template)
+        self.assertNotIn("修改前后对照表", template.split("## 当前待处理问题")[0])
+
     def test_no_separate_stage_contract_file_or_skill_dependency(self):
         self.assertFalse((REFERENCES / "stage-contracts.md").exists())
         skill = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
