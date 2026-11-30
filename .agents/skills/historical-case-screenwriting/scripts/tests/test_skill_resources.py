@@ -74,7 +74,7 @@ class TestSkillResourceContracts(unittest.TestCase):
         p7 = (REFERENCES / "P7-script-review.md").read_text(encoding="utf-8")
         template = (SKILL_DIR / "templates/review-report.md").read_text(encoding="utf-8")
         self.assertIn("不设置 OPEN、FIXED、DEFERRED、ACCEPTED 等处理状态", p7)
-        self.assertIn("不产出修订记录、授权记录", p7)
+        self.assertIn("不制作修订记录", p7)
         self.assertIn("不记录作者授权、修改过程", template)
         self.assertNotIn("修改前后对照表", template.split("## 当前待处理问题")[0])
 
