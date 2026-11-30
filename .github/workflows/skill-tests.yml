@@ -1,4 +1,4 @@
-name: Skill Validator Tests — final consistency pass
+name: Skill Validator Tests — current-state P7 review
 
 on:
   push:
