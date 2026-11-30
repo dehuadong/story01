@@ -52,7 +52,7 @@ status = "REVIEW"
 artifact = "outline/故事纲要.md"
 [approval.P5]
 status = "REVIEW"
-artifact = "outline/全剧结构.md"
+artifact = "outline/分集纲要"
 [approval.P6]
 status = "REVIEW"
 artifact = "scripts/EP004-验尸-剧本.md"
@@ -72,10 +72,10 @@ source_record = "source/原案资料.md"
 case_outline = "case/案件真实经过.md"
 evidence_matrix = "case/证据矩阵.md"
 story_outline = "outline/故事纲要.md"
-series_outline = "outline/全剧结构.md"
+
 episode_outlines = "outline/分集纲要"
 scripts = "scripts"
-reviews = "reviews"
+reviews = "reviews"\nnarrative_ledger = "tracking/叙事信息台账.md"
 
 [constraints]
 preserve_source_adaptation_boundary = true
