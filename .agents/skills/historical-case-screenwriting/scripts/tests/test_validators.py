@@ -195,12 +195,10 @@ P5 = "IN_PROGRESS"
         result = validate_final("001", "EP002", self.root)
         self.assertTrue(any("作者未批准不得定稿" in x for x in result.errors))
 
-    def test_finalize_artifact_requires_approved_version_and_upstream(self):
+    def test_finalize_artifact_requires_approved_status_and_upstream(self):
         self.write("units/001-fixture/outline/story.md", """---
 status: APPROVED
-version: 1.2
 upstream: P4/story-outline v1.0
-updated: 2026-11-29
 ---
 # Story
 """)
