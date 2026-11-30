@@ -143,6 +143,8 @@ scope = "episode"
 status = "FINAL"
 artifact = "scripts/EP007-杜头儿-剧本.md"
 version = "0.2"
+approved = "2026-11-30"
+finalized = "2026-11-30"
 scope = "episode"
 
 [approval.EP007_P7]
