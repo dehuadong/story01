@@ -65,7 +65,7 @@ class TestSkillResourceContracts(unittest.TestCase):
     def test_episode_and_review_templates_carry_narrative_ids(self):
         episode = (SKILL_DIR / "templates/episode-outline.md").read_text(encoding="utf-8")
         review = (SKILL_DIR / "templates/review-report.md").read_text(encoding="utf-8")
-        self.assertIn("叙事信息处理", episode)
+        self.assertIn("跨集信息承接", episode)
         self.assertIn("叙事信息核对（N / H / FB / P / O）", review)
         self.assertFalse((SKILL_DIR / "templates/scene-outline.md").exists())
         self.assertFalse((SKILL_DIR / "templates/series-outline.md").exists())
