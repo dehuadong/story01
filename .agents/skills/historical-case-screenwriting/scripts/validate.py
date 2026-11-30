@@ -267,8 +267,11 @@ def validate_narrative(unit: str, through_episode: str | None = None, root: Path
                 ep_match = re.match(r"EP0*(\d+)", scene)
                 ep = f"EP{int(ep_match.group(1)):03d}"
                 files = episode_files(base, "scripts", ep)
-                if len(files) != 1:
-                    result.errors.append(f"{identifier} 实际位置 {scene} 对应剧本数量应为 1，实际 {len(files)}")
+                if len(files) == 0:
+                    result.errors.append(f"{identifier} 实际位置 {scene} 未找到对应剧本")
+                    continue
+                if len(files) > 1:
+                    result.warnings.append(f"{identifier} 实际位置 {scene} 对应多个剧本版本，需人工确认引用版本")
                     continue
                 content = read_text(files[0])
                 if canonical_scene(scene) not in [canonical_scene(m.group(1)) for m in re.finditer(r"^###\s+(EP\d+-SC\d+)", content, re.M)]:
@@ -308,6 +311,10 @@ def validate_episode(unit: str, episode: str, root: Path = ROOT) -> Result:
             result.errors.append(f"{ep} 剧本应有且仅有一份，实际 {len(scripts)}")
         if len(plans) != 1:
             result.errors.append(f"{ep} 分集纲要应有且仅有一份，实际 {len(plans)}")
+        if len(plans) == 1:
+            plan_status = document_status(read_text(plans[0]))
+            if plan_status not in {"APPROVED", "FINAL"}:
+                result.errors.append(ep + " 章节细纲状态为 " + str(plan_status or "未标记") + "，作者未确认不得进入正式剧本创作")
         if len(scripts) == 1 and len(plans) == 1:
             script, plan = read_text(scripts[0]), read_text(plans[0])
             scene_pattern = re.compile(r"^###\s+(EP\d+-SC\d+)", re.M)
