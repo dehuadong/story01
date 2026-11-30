@@ -2,7 +2,6 @@
 document: story-outline
 stage: P4
 status: DRAFT
-version: 1.0
 ---
 # 单元故事纲要
 
