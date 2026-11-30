@@ -141,11 +141,11 @@ scope = "episode"
 [approval.EP007_P6]
 status = "DRAFT"
 artifact = "scripts/EP007-杜头儿-剧本.md"
-version = "0.1"
+version = "0.2"
 scope = "episode"
 
 [approval.EP007_P7]
 status = "REVIEW"
 artifact = "reviews/EP007-杜头儿-P7审查报告.md"
-version = "0.1"
+version = "0.2"
 scope = "episode"
