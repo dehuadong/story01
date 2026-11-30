@@ -23,7 +23,7 @@ total_episodes = 0 # 0 表示尚未确定
 episode_duration_minutes = 0 # 0 表示尚未确定
 
 [workflow]
-current_stage = "P5"
+current_stage = "P7"
 
 [workflow.stage_status]
 P0 = "COMPLETE"
@@ -55,10 +55,10 @@ status = "REVIEW"
 artifact = "outline/全剧结构.md"
 [approval.P6]
 status = "REVIEW"
-artifact = "scripts/EP003-一把钥匙-剧本.md"
+artifact = "scripts/EP004-验尸-剧本.md"
 [approval.P7]
 status = "REVIEW"
-artifact = "reviews/EP003-第三集剧本审查.md"
+artifact = "reviews/EP004-第四集剧本审查.md"
 
 [paths]
 source_record = "source/原案资料.md"
