@@ -1,4 +1,4 @@
-name: Skill Validator Tests — final documentation checks
+name: Skill Validator Tests — final consistency pass
 
 on:
   push:
