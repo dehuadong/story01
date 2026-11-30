@@ -227,7 +227,7 @@ def split_markdown_row(line: str) -> list[str]:
 
 def validate_narrative(unit: str, through_episode: str | None = None, root: Path = ROOT) -> Result:
     result = Result("叙事当前状态台账验证")
-    current_match = re.fullmatch(r"EP0*(\\d+)", (through_episode or "").upper())
+    current_match = re.fullmatch(r"EP0*(\d+)", (through_episode or "").upper())
     if through_episode and not current_match:
         result.errors.append("--through-episode 格式应为 EP001")
         return result
@@ -239,7 +239,7 @@ def validate_narrative(unit: str, through_episode: str | None = None, root: Path
             return result
         source = read_text(ledger)
         rows = [line for line in source.splitlines()
-                if re.match(r"^\\|\\s*(?:N|H|FB|P|O)\\d{3,}\\s*\\|", line)]
+                if re.match(r"^\|\s*(?:N|H|FB|P|O)\d{3,}\s*\|", line)]
         seen: set[str] = set()
         declared: set[str] = set()
         parsed: list[list[str]] = []
@@ -263,20 +263,20 @@ def validate_narrative(unit: str, through_episode: str | None = None, root: Path
                 result.errors.append(f"{identifier} 标记 PAID_OFF，但未填写实际文本位置")
             if status in {"SEEDED", "ACTIVE", "PARTIAL"} and not cells[6].strip():
                 result.errors.append(f"{identifier} 已标记 {status}，但未填写实际文本位置")
-            for scene in re.findall(r"EP0*\\d+-SC0*\\d+", cells[6]):
-                ep_match = re.match(r"EP0*(\\d+)", scene)
+            for scene in re.findall(r"EP0*\d+-SC0*\d+", cells[6]):
+                ep_match = re.match(r"EP0*(\d+)", scene)
                 ep = f"EP{int(ep_match.group(1)):03d}"
                 files = episode_files(base, "scripts", ep)
                 if len(files) != 1:
                     result.errors.append(f"{identifier} 实际位置 {scene} 对应剧本数量应为 1，实际 {len(files)}")
                     continue
                 content = read_text(files[0])
-                if canonical_scene(scene) not in [canonical_scene(m.group(1)) for m in re.finditer(r"^###\\s+(EP\\d+-SC\\d+)", content, re.M)]:
+                if canonical_scene(scene) not in [canonical_scene(m.group(1)) for m in re.finditer(r"^###\s+(EP\d+-SC\d+)", content, re.M)]:
                     result.errors.append(f"{identifier} 实际位置 {scene} 未在对应剧本中找到场次标题")
         if not rows:
             result.warnings.append("当前状态台账没有需要持续追踪的条目")
         for cells in parsed:
-            for ref in re.findall(r"(?<![A-Z])(?:N|H|FB|P|O)\\d{3,}", cells[7]):
+            for ref in re.findall(r"(?<![A-Z])(?:N|H|FB|P|O)\d{3,}", cells[7]):
                 if ref not in declared:
                     result.errors.append(f"{cells[0]} 引用了不存在的叙事编号：{ref}")
         result.warnings.append("本验证只检查当前状态、编号和可定位场次；不要求保存版本日志，也不判断叙事效果")
