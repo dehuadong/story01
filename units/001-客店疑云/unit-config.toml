@@ -147,5 +147,5 @@ scope = "episode"
 [approval.EP007_P7]
 status = "REVIEW"
 artifact = "reviews/EP007-杜头儿-P7审查报告.md"
-version = "0.2"
+version = "0.4"
 scope = "episode"
