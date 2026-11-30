@@ -23,7 +23,7 @@ total_episodes = 0 # 0 表示尚未确定
 episode_duration_minutes = 0 # 0 表示尚未确定
 
 [workflow]
-current_stage = "P6"
+current_stage = "P7"
 
 [workflow.stage_status]
 P0 = "COMPLETE"
@@ -93,5 +93,11 @@ scope = "episode"
 [approval.EP005_P6]
 status = "DRAFT"
 artifact = "scripts/EP005-旧簿-剧本.md"
+version = "0.1"
+scope = "episode"
+
+[approval.EP005_P7]
+status = "REVIEW"
+artifact = "reviews/EP005-第五集剧本审查.md"
 version = "0.1"
 scope = "episode"
