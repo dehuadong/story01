@@ -51,14 +51,21 @@ artifact = "case/案件真实经过.md"
 status = "REVIEW"
 artifact = "outline/故事纲要.md"
 [approval.P5]
-status = "PENDING"
+status = "REVIEW"
 artifact = "outline/全剧结构.md"
 [approval.P6]
 status = "REVIEW"
-artifact = "scripts/EP003-一把钥匙-剧本.md"
+artifact = "scripts/EP004-验尸-剧本.md"
 [approval.P7]
 status = "REVIEW"
-artifact = "reviews/EP003-第三集剧本审查.md"
+artifact = "reviews/EP004-第四集剧本审查.md"
+
+[approval.EP004]
+status = "FINAL"
+artifact = "scripts/EP004-验尸-剧本.md"
+version = "0.3"
+approved = "2026-11-30"
+scope = "episode"
 
 [paths]
 source_record = "source/原案资料.md"
