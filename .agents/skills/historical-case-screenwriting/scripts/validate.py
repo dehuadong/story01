@@ -101,6 +101,9 @@ def validate_config(root: Path = ROOT) -> Result:
                 status = u.get("workflow", {}).get("stage_status", {}).get(stage)
                 if status not in STAGE_STATUS:
                     result.errors.append(f"{config_file.relative_to(root)} 阶段状态非法：{stage}")
+                # P5 has no unit-wide artifact or global approval; each chapter outline is approved individually.
+                if stage == "P5":
+                    continue
                 approval = u.get("approval", {}).get(stage)
                 if not approval or approval.get("status") not in APPROVAL_STATUS:
                     result.errors.append(f"{config_file.relative_to(root)} 缺少/非法审批记录：{stage}")
