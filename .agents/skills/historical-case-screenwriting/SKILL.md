@@ -1,7 +1,7 @@
 ---
 name: historical-case-screenwriting
 description: 基于司法史料、判案笔记和历史案例进行案件故事改编与剧本创作，涵盖 P0 文献取材、P1 原案拆解、P2 改编设计、P3 案件构建、P4 故事设计、P5 剧集规划、P6 剧本创作、P7 审查修订及 Finalize 定稿归档。
-version: 2.5.0
+version: 2.6.0
 ---
 
 # Historical Case to Screenplay
