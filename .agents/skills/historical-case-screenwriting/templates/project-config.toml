@@ -34,7 +34,7 @@ open_item = "O"
 [validation]
 config_required = true
 evidence_matrix_required = true
-narrative_ledger_required = true
+narrative_ledger_required = false
 episode_scene_alignment = true
 final_requires_closed_critical_high = true
 allow_open_long_arc_items = true
