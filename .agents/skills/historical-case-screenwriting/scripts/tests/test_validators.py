@@ -5,6 +5,7 @@ from pathlib import Path
 from validate import (
     validate_config, validate_stage, validate_evidence, validate_narrative,
     validate_episode, validate_final, validate_finalize,
+    check_short_drama_metrics, screenplay_body, Result,
 )
 
 
@@ -17,6 +18,33 @@ class ValidatorTests(unittest.TestCase):
 
     def tearDown(self):
         self.temp.cleanup()
+
+    def test_screenplay_body_omits_frontmatter_and_scene_heads(self):
+        text = "---\nstatus: DRAFT\n---\n# Title\n## EP01-SC001 Inn Night Int\n人物：甲\n甲：一二。\n"
+        self.assertEqual(screenplay_body(text).strip(), "人物：甲\n甲：一二。")
+
+    def test_short_drama_metrics_reject_scene_and_text_overages(self):
+        config = {"unit": {"format": {
+            "format_type": "short_drama", "episode_scene_min": 2, "episode_scene_max": 3,
+            "episode_body_char_limit": 8, "episode_duration_min_seconds": 60,
+            "episode_duration_max_seconds": 180,
+        }}}
+        result = Result("metrics")
+        script = "estimated_duration_seconds: 90\nduration_estimate_basis: dialogue actions pauses transitions\n" + "正文" * 6
+        check_short_drama_metrics(script, ["SC001", "SC002", "SC003", "SC004"], config, "EP001", result)
+        self.assertTrue(any("超过配置上限" in error for error in result.errors))
+        self.assertTrue(any("超过配置上限" in error for error in result.errors))
+
+    def test_short_drama_metrics_require_duration_estimate_and_basis(self):
+        config = {"unit": {"format": {
+            "format_type": "short_drama", "episode_scene_min": 1, "episode_scene_max": 3,
+            "episode_body_char_limit": 100, "episode_duration_min_seconds": 60,
+            "episode_duration_max_seconds": 180,
+        }}}
+        result = Result("metrics")
+        check_short_drama_metrics("简短正文", ["SC001"], config, "EP001", result)
+        self.assertTrue(any("缺少 estimated_duration_seconds" in error for error in result.errors))
+        self.assertTrue(any("缺少可复核" in error for error in result.errors))
 
     def write(self, relative, content):
         path = self.root / relative

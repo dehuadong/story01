@@ -21,6 +21,15 @@ adaptation_type = "待确认"
 medium = "screenplay"
 total_episodes = 0 # 0 表示尚未确定
 episode_duration_minutes = 0 # 0 表示尚未确定
+# 短剧项目启用以下字段；非短剧项目不适用。数值按委托方/项目规格覆盖。
+# format_type = "short_drama"
+# episode_duration_target_seconds = 90
+# episode_duration_min_seconds = 60
+# episode_duration_max_seconds = 180
+# episode_scene_min = 2
+# episode_scene_max = 4
+# episode_body_char_limit = 1200
+# episode_body_counting = "visible_script_body_without_frontmatter_scene_headings_or_whitespace"
 
 [workflow]
 current_stage = "P0"

@@ -120,6 +120,23 @@ def validate_config(root: Path = ROOT) -> Result:
                 value = fmt.get(key, 0)
                 if value is not None and (not isinstance(value, (int, float)) or value < 0):
                     result.errors.append(f"{config_file.relative_to(root)} {key} 必须为非负数或 null")
+            if fmt.get("format_type") in {"short_drama", "short_drama_rewrite"}:
+                integer_fields = (
+                    "episode_duration_target_seconds", "episode_duration_min_seconds",
+                    "episode_duration_max_seconds", "episode_scene_min", "episode_scene_max",
+                    "episode_body_char_limit",
+                )
+                for key in integer_fields:
+                    value = fmt.get(key)
+                    if not isinstance(value, int) or value <= 0:
+                        result.errors.append(f"{config_file.relative_to(root)} unit.format.{key} 缺失或非法")
+                if not isinstance(fmt.get("episode_body_counting"), str) or not fmt["episode_body_counting"].strip():
+                    result.errors.append(f"{config_file.relative_to(root)} unit.format.episode_body_counting 缺失")
+                if all(isinstance(fmt.get(k), int) for k in ("episode_scene_min", "episode_scene_max")) and fmt["episode_scene_min"] > fmt["episode_scene_max"]:
+                    result.errors.append(f"{config_file.relative_to(root)} 单集场数下限不得高于上限")
+                duration_fields = ("episode_duration_min_seconds", "episode_duration_target_seconds", "episode_duration_max_seconds")
+                if all(isinstance(fmt.get(k), int) for k in duration_fields) and not (fmt[duration_fields[0]] <= fmt[duration_fields[1]] <= fmt[duration_fields[2]]):
+                    result.errors.append(f"{config_file.relative_to(root)} 单集目标时长须处于最短/最长时长之间")
     except (OSError, tomllib.TOMLDecodeError, ValueError) as exc:
         result.errors.append(f"配置解析/验证失败：{exc}")
     return result
@@ -300,6 +317,53 @@ def episode_files(base: Path, folder: str, episode: str) -> list[Path]:
     return sorted(p for p in directory.iterdir() if p.is_file() and p.name.startswith(episode + "-") and p.suffix == ".md") if directory.is_dir() else []
 
 
+def screenplay_body(text: str) -> str:
+    """Return visible script body for project-configured short-drama counting."""
+    text = re.sub(r"\A---\s*\n.*?\n---\s*\n", "", text, count=1, flags=re.S)
+    scene = re.search(r"(?m)^#{2,3}\s+EP\d{2,3}-SC\d+\b.*$", text)
+    if scene:
+        text = text[scene.start():]
+    text = re.sub(r"(?m)^#{1,6}.*$", "", text)
+    text = re.sub(r"(?m)^---+\s*$", "", text)
+    return text
+
+
+def check_short_drama_metrics(script: str, scenes: list[str], config: dict, ep: str, result: Result) -> None:
+    fmt = config.get("unit", {}).get("format", {})
+    if fmt.get("format_type") not in {"short_drama", "short_drama_rewrite"}:
+        return
+    scene_min, scene_max = fmt.get("episode_scene_min"), fmt.get("episode_scene_max")
+    if isinstance(scene_min, int) and len(scenes) < scene_min:
+        result.errors.append(f"{ep} 短剧场数 {len(scenes)} 少于配置下限 {scene_min}")
+    if isinstance(scene_max, int) and len(scenes) > scene_max:
+        result.errors.append(f"{ep} 短剧场数 {len(scenes)} 超过配置上限 {scene_max}")
+
+    body_chars = len(re.sub(r"\s", "", screenplay_body(script)))
+    char_limit = fmt.get("episode_body_char_limit")
+    if isinstance(char_limit, int) and body_chars > char_limit:
+        result.errors.append(f"{ep} 正文字符数 {body_chars} 超过配置上限 {char_limit}")
+    result.warnings.append(f"{ep} 短剧度量：{len(scenes)} 场，正文 {body_chars} 字符（不含 frontmatter、标题/场景头与空白）")
+
+    estimate_match = re.search(r"(?m)^estimated_duration_seconds:\s*(\d+)\s*$", script)
+    basis_match = re.search(r"(?m)^duration_estimate_basis:\s*(\S.*?)\s*$", script)
+    # Also accept human-readable metadata when old project templates use Chinese labels.
+    if not estimate_match:
+        estimate_match = re.search(r"(?m)^-\s*时长估算(?:秒数)?[：:]\s*(\d+)\s*(?:秒)?\s*$", script)
+    if not basis_match:
+        basis_match = re.search(r"(?m)^-\s*时长估算依据[：:]\s*(\S.*?)\s*$", script)
+    if not estimate_match:
+        result.errors.append(f"{ep} 短剧剧本缺少 estimated_duration_seconds 时长估算字段")
+    if not basis_match or len(basis_match.group(1).strip()) < 8:
+        result.errors.append(f"{ep} 短剧剧本缺少可复核的 duration_estimate_basis（对白/动作反应/停顿转场依据）")
+    if estimate_match:
+        estimate = int(estimate_match.group(1))
+        low, high = fmt.get("episode_duration_min_seconds"), fmt.get("episode_duration_max_seconds")
+        if isinstance(low, int) and estimate < low or isinstance(high, int) and estimate > high:
+            result.warnings.append(f"{ep} 申报时长 {estimate} 秒超出项目范围 {low}–{high} 秒，需朗读/排演复核")
+        else:
+            result.warnings.append(f"{ep} 申报时长 {estimate} 秒；机器不据字符数推断成片时长，仍需朗读/排演复核")
+
+
 def preferred_version_file(paths: list[Path]) -> Path | None:
     """Choose the highest declared artifact version when old and draft versions coexist."""
     if not paths:
@@ -323,6 +387,8 @@ def validate_episode(unit: str, episode: str, root: Path = ROOT) -> Result:
         return result
     try:
         base = unit_dir(unit, root)
+        config_path = base / "unit-config.toml"
+        config = load_toml(config_path) if config_path.is_file() else {"unit": {"format": {}}}
         scripts = episode_files(base, "scripts", ep)
         plans = episode_files(base, "outline/分集纲要", ep)
         if not scripts:
@@ -340,6 +406,8 @@ def validate_episode(unit: str, episode: str, root: Path = ROOT) -> Result:
             scene_pattern = re.compile(r"^#{2,3}\s+(EP\d+-SC\d+)", re.M)
             scenes = [canonical_scene(m.group(1)) for m in scene_pattern.finditer(script)]
             planned = [canonical_scene(m.group(1)) for m in scene_pattern.finditer(plan)]
+            if not planned:
+                planned = [canonical_scene(m.group(0)) for m in re.finditer(r"EP\d{3}-SC\d{3}", plan)]
             if not scenes:
                 result.errors.append("剧本无可识别场次标题")
             if len(set(scenes)) != len(scenes):
@@ -354,6 +422,7 @@ def validate_episode(unit: str, episode: str, root: Path = ROOT) -> Result:
             status = status_match.group(1) if status_match else None
             if status not in {"DRAFT", "REVIEW", "APPROVED", "FINAL", "SUPERSEDED"}:
                 result.errors.append(f"剧本状态缺失/非法：{status}")
+            check_short_drama_metrics(script, scenes, config, ep, result)
     except (OSError, ValueError) as exc:
         result.errors.append(str(exc))
     return result
