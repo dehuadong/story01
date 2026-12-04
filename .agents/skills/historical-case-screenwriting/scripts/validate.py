@@ -116,10 +116,13 @@ def validate_config(root: Path = ROOT) -> Result:
                 elif not (directory / value).exists():
                     result.warnings.append(f"{config_file.relative_to(root)} 声明的路径尚不存在：{value}")
             fmt = u.get("unit", {}).get("format", {})
-            for key in ("total_episodes", "episode_duration_minutes"):
+            for key in ("total_episodes", "episode_duration_minutes", "episode_max_scenes",
+                        "episode_max_chars", "scene_max_chars"):
                 value = fmt.get(key, 0)
                 if value is not None and (not isinstance(value, (int, float)) or value < 0):
                     result.errors.append(f"{config_file.relative_to(root)} {key} 必须为非负数或 null")
+                if key in {"episode_max_scenes", "episode_max_chars", "scene_max_chars"} and value is not None and not isinstance(value, int):
+                    result.errors.append(f"{config_file.relative_to(root)} {key} 必须为整数")
     except (OSError, tomllib.TOMLDecodeError, ValueError) as exc:
         result.errors.append(f"配置解析/验证失败：{exc}")
     return result
@@ -354,6 +357,42 @@ def validate_episode(unit: str, episode: str, root: Path = ROOT) -> Result:
             status = status_match.group(1) if status_match else None
             if status not in {"DRAFT", "REVIEW", "APPROVED", "FINAL", "SUPERSEDED"}:
                 result.errors.append(f"剧本状态缺失/非法：{status}")
+
+            # 统计场景与正文负荷；只有项目明确配置的上限才构成硬失败。
+            matches = list(scene_pattern.finditer(script))
+            def count_chars(value: str) -> int:
+                return len(re.sub(r"\\s+", "", value))
+            scene_counts = []
+            for index, match in enumerate(matches):
+                end = matches[index + 1].start() if index + 1 < len(matches) else len(script)
+                block = script[match.start():end]
+                lines = block.splitlines()
+                # 场景头与人物表属于结构信息，不计入正文负荷。
+                body = "\\n".join(lines[2:]) if len(lines) > 2 and lines[1].startswith("人物：") else "\\n".join(lines[1:])
+                scene_counts.append((canonical_scene(match.group(1)), count_chars(body)))
+            total_chars = sum(chars for _, chars in scene_counts)
+            fmt = load_toml(base / "unit-config.toml").get("unit", {}).get("format", {})
+            max_scenes = fmt.get("episode_max_scenes", 0) or 0
+            max_chars = fmt.get("episode_max_chars", 0) or 0
+            max_scene_chars = fmt.get("scene_max_chars", 0) or 0
+            result.warnings.append(
+                f"篇幅统计：{len(scene_counts)} 场，正文约 {total_chars} 字符；"
+                + "；".join(f"{name} {chars} 字符" for name, chars in scene_counts)
+            )
+            if max_scenes and len(scene_counts) > max_scenes:
+                result.errors.append(f"场数超出项目上限：{len(scene_counts)} > {max_scenes}")
+            if max_chars and total_chars > max_chars:
+                result.errors.append(f"正文字符数超出项目上限：{total_chars} > {max_chars}")
+            if max_scene_chars:
+                for name, chars in scene_counts:
+                    if chars > max_scene_chars:
+                        result.errors.append(f"{name} 正文字符数超出单场上限：{chars} > {max_scene_chars}")
+            else:
+                for name, chars in scene_counts:
+                    if chars > 1000:
+                        result.warnings.append(f"{name} 超过 1000 字符，必须人工说明保留理由并复核压缩/拆分可能")
+                    elif chars > 800:
+                        result.warnings.append(f"{name} 超过 800 字符，建议人工复核是否存在重复功能或无变化往返")
     except (OSError, ValueError) as exc:
         result.errors.append(str(exc))
     return result
