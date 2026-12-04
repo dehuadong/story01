@@ -23,7 +23,7 @@ total_episodes = 0 # 0 表示尚未确定
 episode_duration_minutes = 0 # 0 表示尚未确定
 episode_min_scenes = 2 # 短剧每集场数下限；默认 2
 episode_max_scenes = 4 # 短剧每集场数硬上限；默认 4
- episode_max_chars = 1200 # 短剧每集正文字符硬上限；默认 1200
+episode_max_chars = 1200 # 短剧每集正文字符硬上限；默认 1200
 scene_max_chars = 0 # 正整数为单场正文字符硬上限；0 表示未设定
 
 [workflow]
