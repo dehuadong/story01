@@ -213,8 +213,8 @@ episode_max_chars = 0
         self.assertTrue(any("细纲规划场数超出项目上限" in item for item in result.errors))
 
     def test_episode_outline_reports_correct_count_below_minimum_for_plain_scene_labels(self):
-        self.write("units/001-fixture/scripts/EP003-draft.md", "---\\nstatus: DRAFT\\n---\\n### EP003-SC001 场景\\n人物行动。\\n")
-        self.write("units/001-fixture/outline/分集纲要/EP003-plan.md", "---\\nstatus: APPROVED\\n---\\n第一场\\n人物发现异常并采取行动。\\n")
+        self.write("units/001-fixture/scripts/EP003-draft.md", "---\nstatus: DRAFT\n---\n### EP003-SC001 场景\n人物行动。\n")
+        self.write("units/001-fixture/outline/分集纲要/EP003-plan.md", "---\nstatus: APPROVED\n---\n第一场\n人物发现异常并采取行动。\n")
         result = validate_episode("001", "EP003", self.root)
         self.assertTrue(any("细纲规划场数低于项目下限：1 < 2" in item for item in result.errors))
 
