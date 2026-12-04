@@ -354,8 +354,8 @@ def validate_episode(unit: str, episode: str, root: Path = ROOT) -> Result:
             if len(set(scenes)) != len(scenes):
                 result.errors.append("剧本场次编号重复")
             # P5 必须提供逐场规划；正文不要求逐场编号或场面边界与细纲机械一一对应。
-            if not planned:
-                result.errors.append("分集纲要缺少逐场规划：每集必须明确规划 2—4 场")
+            if not plan_matches:
+                result.errors.append("分集纲要缺少清晰的逐场分段：每集必须明确规划 2—4 场")
             else:
                 # 场次标题之后必须有实际规划内容；空标题或只有未填写的模板字段不能算作完成规划。
                 for index, match in enumerate(plan_matches):
