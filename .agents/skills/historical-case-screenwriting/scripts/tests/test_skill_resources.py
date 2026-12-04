@@ -54,10 +54,10 @@ class TestSkillResourceContracts(unittest.TestCase):
     def test_narrative_information_guide_defines_p4_to_p7_responsibilities(self):
         content = (REFERENCES / "narrative-information.md").read_text(encoding="utf-8")
         expectations = [
-            "P4 总纲只写对完整故事结构真正重要的悬念",
-            "P5 章节细纲写清本集如何处理相关项目",
-            "P6 剧本只有实际出现、推进或回收时才更新对应当前状态",
-            "P7 审查核对文本是否兑现计划、是否越过知情边界",
+            "P4 总纲：设计必要的全局悬念和信息揭示顺序",
+            "P5 章节细纲：引用相关稳定 ID，说明本集处理动作",
+            "P6 剧本：只有实际出现、推进或回收时才更新对应当前状态",
+            "P7 审查：核对文本是否兑现计划、是否越过知情边界",
         ]
         for expectation in expectations:
             with self.subTest(expectation=expectation):
