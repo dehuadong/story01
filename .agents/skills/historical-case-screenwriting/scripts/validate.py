@@ -371,7 +371,8 @@ def validate_episode(unit: str, episode: str, root: Path = ROOT) -> Result:
                 body = "\n".join(lines[2:]) if len(lines) > 2 and lines[1].startswith("人物：") else "\n".join(lines[1:])
                 scene_counts.append((canonical_scene(match.group(1)), count_chars(body)))
             total_chars = sum(chars for _, chars in scene_counts)
-            fmt = load_toml(base / "unit-config.toml").get("unit", {}).get("format", {})
+            config_path = base / "unit-config.toml"
+            fmt = load_toml(config_path).get("unit", {}).get("format", {}) if config_path.is_file() else {}
             max_scenes = fmt.get("episode_max_scenes", 0) or 0
             max_chars = fmt.get("episode_max_chars", 0) or 0
             max_scene_chars = fmt.get("scene_max_chars", 0) or 0
