@@ -83,7 +83,7 @@ review_read_only_by_default = true
 episode_script_requires_approved_outline = true
 
 [approval.EP005]
-status = "FINAL"
+status = "PENDING"
 artifact = "outline/分集纲要/EP005-旧簿.md"
 scope = "episode"
 
@@ -98,7 +98,7 @@ artifact = "reviews/EP005-第五集剧本审查.md"
 scope = "episode"
 
 [approval.EP006]
-status = "FINAL"
+status = "PENDING"
 artifact = "outline/分集纲要/EP006-少了一包.md"
 scope = "episode"
 
@@ -113,7 +113,7 @@ artifact = "reviews/EP006-少了一包-P7审查与修订记录.md"
 scope = "episode"
 
 [approval.EP007]
-status = "FINAL"
+status = "PENDING"
 artifact = "outline/分集纲要/EP007-杜头儿.md"
 scope = "episode"
 
