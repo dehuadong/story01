@@ -343,7 +343,7 @@ def validate_episode(unit: str, episode: str, root: Path = ROOT) -> Result:
             scene_pattern = re.compile(r"^#{2,3}\s+(EP\d+-SC\d+)", re.M)
             # 正文仍按剧本场次标题统计；细纲只识别场次分段标记，不要求标题或编号。
             plan_scene_pattern = re.compile(
-                r"^[ \t]*(?:#{2,3}\s+(EP\d+-SC\d+)|(?:\*\*)?(第[一二三四五六七八九十百零〇\d]+场|场次[一二三四五六七八九十百零〇\d]+)(?:\*\*)?\s*[:：]?)\s*$",
+                r"^[ \t]*(?:#{2,3}\s+(EP\d+-SC\d+)[^\r\n]*|(?:\*\*)?(第[一二三四五六七八九十百零〇\d]+场|场次[一二三四五六七八九十百零〇\d]+)(?:\*\*)?\s*[:：]?)\s*$",
                 re.M,
             )
             scenes = [canonical_scene(m.group(1)) for m in scene_pattern.finditer(script)]
