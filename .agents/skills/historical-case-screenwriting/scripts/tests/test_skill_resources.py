@@ -23,7 +23,7 @@ REQUIRED_LINKS = {
     "P4": ["../templates/story-outline.md", "../templates/character-bible.md", "narrative-information.md"],
     "P5": ["../templates/episode-outline.md", "P4-story-outline.md", "narrative-information.md"],
     "P6": ["screenplay-format.md", "narrative-information.md"],
-    "P7": ["../templates/review-report.md", "narrative-information.md", "../templates/narrative-ledger.md", "finalization.md"],
+    "P7": ["../templates/review-report.md", "narrative-information.md", "finalization.md"],
 }
 
 
@@ -48,34 +48,37 @@ class TestSkillResourceContracts(unittest.TestCase):
 
     def test_p6_explicitly_requires_screenplay_format(self):
         content = (REFERENCES / PHASE_FILES["P6"]).read_text(encoding="utf-8")
-        self.assertRegex(content, r"\[剧本格式规范（必读）\]\(screenplay-format\.md\)")
+        self.assertRegex(content, r"\[剧本格式规范\]\(screenplay-format\.md\)")
+        self.assertIn("每场按[剧本格式规范](screenplay-format.md)编写", content)
 
-    def test_p4_to_p7_define_operational_narrative_responsibilities(self):
-        expectations = {
-            "P4-story-outline.md": "叙事信息",
-            "P5-episode-planning.md": "叙事信息与连续性",
-            "P6-screenplay-drafting.md": "叙事信息与连续性",
-            "P7-script-review.md": "叙事信息专项核对（必须逐项执行）",
-        }
-        for filename, heading in expectations.items():
-            with self.subTest(filename=filename):
-                content = (REFERENCES / filename).read_text(encoding="utf-8")
-                self.assertIn(heading, content)
+    def test_narrative_information_guide_defines_p4_to_p7_responsibilities(self):
+        content = (REFERENCES / "narrative-information.md").read_text(encoding="utf-8")
+        expectations = [
+            "P4 总纲只写对完整故事结构真正重要的悬念",
+            "P5 章节细纲写清本集如何处理相关项目",
+            "P6 剧本只有实际出现、推进或回收时才更新对应当前状态",
+            "P7 审查核对文本是否兑现计划、是否越过知情边界",
+        ]
+        for expectation in expectations:
+            with self.subTest(expectation=expectation):
+                self.assertIn(expectation, content)
 
-    def test_episode_and_review_templates_carry_narrative_ids(self):
+    def test_episode_and_review_templates_follow_current_optional_tracking_model(self):
         episode = (SKILL_DIR / "templates/episode-outline.md").read_text(encoding="utf-8")
         review = (SKILL_DIR / "templates/review-report.md").read_text(encoding="utf-8")
-        self.assertIn("跨集信息承接", episode)
-        self.assertIn("当前叙事信息核对", review)
+        self.assertIn("跨集信息承接（如适用）", episode)
+        self.assertIn("稳定叙事 ID", episode)
+        self.assertIn("连续性与可拍性", review)
+        self.assertIn("当前待处理问题", review)
         self.assertFalse((SKILL_DIR / "templates/scene-outline.md").exists())
         self.assertFalse((SKILL_DIR / "templates/series-outline.md").exists())
 
     def test_p7_is_current_state_review_not_revision_log(self):
         p7 = (REFERENCES / "P7-script-review.md").read_text(encoding="utf-8")
         template = (SKILL_DIR / "templates/review-report.md").read_text(encoding="utf-8")
-        self.assertIn("不设置 OPEN、FIXED、DEFERRED、ACCEPTED 等处理状态", p7)
-        self.assertIn("不制作修订记录", p7)
-        self.assertIn("不记录作者授权、修改过程", template)
+        self.assertIn("审查报告只记录当前稿件仍存在的重要问题", p7)
+        self.assertIn("Git保存修改历史，不另建修订流水", p7)
+        self.assertIn("只列当前稿件仍存在", template)
         self.assertNotIn("修改前后对照表", template.split("## 当前待处理问题")[0])
 
     def test_no_separate_stage_contract_file_or_skill_dependency(self):
