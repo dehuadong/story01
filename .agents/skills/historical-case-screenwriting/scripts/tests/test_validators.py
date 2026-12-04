@@ -185,14 +185,14 @@ episode_max_chars = 0
         self.write("units/001-fixture/outline/分集纲要/EP003-plan.md", "---\nstatus: APPROVED\n---\n### EP003-SC001 开场\n人物进入客店，发现寄存记录与实物数量不符。\n### EP003-SC002 冲突\n伙计解释记录经过，调查者发现说法存在矛盾。\n### EP003-SC003 转折\n新的证言改变了调查方向。\n### EP003-SC004 收束\n调查者决定核对钥匙去向。\n")
         result = validate_episode("001", "EP003", self.root)
         self.assertTrue(result.ok, result.errors)
-        self.assertTrue(any("与细纲规划场数不同" in item for item in result.warnings))
+        self.assertTrue(any("细纲规划场数（4）不同" in item for item in result.warnings))
 
     def test_episode_outline_requires_scene_plan(self):
         self.write("units/001-fixture/scripts/EP003-draft.md", "---\nstatus: DRAFT\n---\n### EP003-SC001 场景\n人物：甲\n动作。\n### EP003-SC002 场景\n人物：乙\n对白。\n")
         self.write("units/001-fixture/outline/分集纲要/EP003-plan.md", "---\nstatus: APPROVED\n---\n# 本集剧情\n人物行动与因果变化。\n")
         result = validate_episode("001", "EP003", self.root)
         self.assertFalse(result.ok)
-        self.assertTrue(any("缺少逐场规划" in item for item in result.errors))
+        self.assertTrue(any("缺少清晰的逐场分段" in item for item in result.errors))
 
     def test_episode_outline_counts_scene_blocks_without_scene_headings(self):
         self.write("units/001-fixture/scripts/EP003-draft.md", "---\nstatus: DRAFT\n---\n### EP003-SC001 场景\n人物行动。\n")
