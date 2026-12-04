@@ -186,6 +186,49 @@ P5 = "IN_PROGRESS"
         result = validate_episode("001", "EP001", self.root)
         self.assertTrue(result.ok, result.errors)
 
+    def test_episode_reports_scene_and_character_counts(self):
+        self.write("units/001-fixture/unit-config.toml", """schema_version = 1
+[unit.format]
+episode_max_scenes = 1
+episode_max_chars = 0
+scene_max_chars = 0
+""")
+        script = "---\\nstatus: DRAFT\\n---\\n### EP003-SC001 场景\\n人物：甲\\n" + "动作。" * 20 + "\\n### EP003-SC002 场景\\n人物：乙\\n" + "对白。" * 20
+        plan = "---\\nstatus: FINAL\\n---\\n### EP003-SC001 场景\\n### EP003-SC002 场景\\n"
+        self.write("units/001-fixture/scripts/EP003-draft.md", script)
+        self.write("units/001-fixture/outline/分集纲要/EP003-plan.md", plan)
+        result = validate_episode("001", "EP003", self.root)
+        self.assertTrue(any("篇幅统计" in item for item in result.warnings))
+        self.assertTrue(any("场数超出项目上限" in item for item in result.errors))
+
+    def test_episode_rejects_too_few_scenes(self):
+        self.write("units/001-fixture/unit-config.toml", """schema_version = 1
+[unit.format]
+episode_min_scenes = 2
+episode_max_scenes = 4
+episode_max_chars = 1200
+""")
+        script = "---\\nstatus: DRAFT\\n---\\n### EP003-SC001 场景\\n人物：甲\\n动作。"
+        plan = "---\\nstatus: FINAL\\n---\\n### EP003-SC001 场景\\n"
+        self.write("units/001-fixture/scripts/EP003-draft.md", script)
+        self.write("units/001-fixture/outline/分集纲要/EP003-plan.md", plan)
+        result = validate_episode("001", "EP003", self.root)
+        self.assertTrue(any("场数低于项目下限" in item for item in result.errors))
+
+    def test_episode_rejects_configured_character_limit(self):
+        self.write("units/001-fixture/unit-config.toml", """schema_version = 1
+[unit.format]
+episode_max_scenes = 0
+episode_max_chars = 10
+scene_max_chars = 0
+""")
+        script = "---\\nstatus: DRAFT\\n---\\n### EP003-SC001 场景\\n人物：甲\\n" + "动作。" * 20
+        plan = "---\\nstatus: FINAL\\n---\\n### EP003-SC001 场景\\n"
+        self.write("units/001-fixture/scripts/EP003-draft.md", script)
+        self.write("units/001-fixture/outline/分集纲要/EP003-plan.md", plan)
+        result = validate_episode("001", "EP003", self.root)
+        self.assertTrue(any("正文字符数超出项目上限" in item for item in result.errors))
+
     def test_final_gate_rejects_draft(self):
         self.write("project/project-config.toml", "schema_version = 1\n")
         self.write("units/001-fixture/unit-config.toml", "schema_version = 1\n")
