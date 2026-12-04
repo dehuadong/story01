@@ -343,7 +343,7 @@ def validate_episode(unit: str, episode: str, root: Path = ROOT) -> Result:
             scene_pattern = re.compile(r"^#{2,3}\s+(EP\d+-SC\d+)", re.M)
             # 正文仍按剧本场次标题统计；细纲只识别场次分段标记，不要求标题或编号。
             plan_scene_pattern = re.compile(
-                r"^(?:#{2,3}\s+(EP\d+-SC\d+)|\*\*(?:第[一二三四1-4]场|场次[一二三四1-4])\*\*)",
+                r"^[ \\t]*(?:#{2,3}\\s+(EP\\d+-SC\\d+)|(?:\\*\\*)?(第[一二三四五六七八九十百零〇\\d]+场|场次[一二三四五六七八九十百零〇\\d]+)(?:\\*\\*)?\\s*[:：]?)\\s*$",
                 re.M,
             )
             scenes = [canonical_scene(m.group(1)) for m in scene_pattern.finditer(script)]
@@ -366,9 +366,10 @@ def validate_episode(unit: str, episode: str, root: Path = ROOT) -> Result:
                     scene_body = re.sub(r"^\s*>.*$", "", scene_body, flags=re.M)
                     scene_body = re.sub(r"^\s*[-*]\s*$", "", scene_body, flags=re.M)
                     if not re.sub(r"[\s#>*_|：:—-]", "", scene_body):
+                        scene_label = match.group(1) or match.group(2) or "该场"
                         result.errors.append(
-                            f"{canonical_scene(match.group(1))} 缺少具体剧情规划内容；"
-                            "每场至少应说明实际事件或人物行动，不能只有标题/空白模板字段"
+                            f"{canonical_scene(scene_label)} 缺少具体剧情规划内容；"
+                            "每场至少应说明实际事件或人物行动，不能只有分段标记/空白模板字段"
                         )
             config_path = base / "unit-config.toml"
             fmt = load_toml(config_path).get("unit", {}).get("format", {}) if config_path.is_file() else {}
@@ -377,7 +378,7 @@ def validate_episode(unit: str, episode: str, root: Path = ROOT) -> Result:
             if len(plan_matches) and planned and len(set(planned)) != len(planned):
                 result.errors.append("分集纲要场次编号重复")
             if plan_matches and len(plan_matches) < plan_min:
-                result.errors.append(f"细纲规划场数低于项目下限：{len(planned)} < {plan_min}")
+                result.errors.append(f"细纲规划场数低于项目下限：{len(plan_matches)} < {plan_min}")
             if plan_matches and len(plan_matches) > plan_max:
                 result.errors.append(f"细纲规划场数超出项目上限：{len(plan_matches)} > {plan_max}")
             if plan_matches and scenes and len(plan_matches) != len(scenes):
