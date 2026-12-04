@@ -361,14 +361,14 @@ def validate_episode(unit: str, episode: str, root: Path = ROOT) -> Result:
             # 统计场景与正文负荷；只有项目明确配置的上限才构成硬失败。
             matches = list(scene_pattern.finditer(script))
             def count_chars(value: str) -> int:
-                return len(re.sub(r"\\s+", "", value))
+                return len(re.sub(r"\s+", "", value))
             scene_counts = []
             for index, match in enumerate(matches):
                 end = matches[index + 1].start() if index + 1 < len(matches) else len(script)
                 block = script[match.start():end]
                 lines = block.splitlines()
                 # 场景头与人物表属于结构信息，不计入正文负荷。
-                body = "\\n".join(lines[2:]) if len(lines) > 2 and lines[1].startswith("人物：") else "\\n".join(lines[1:])
+                body = "\n".join(lines[2:]) if len(lines) > 2 and lines[1].startswith("人物：") else "\\n".join(lines[1:])
                 scene_counts.append((canonical_scene(match.group(1)), count_chars(body)))
             total_chars = sum(chars for _, chars in scene_counts)
             fmt = load_toml(base / "unit-config.toml").get("unit", {}).get("format", {})
