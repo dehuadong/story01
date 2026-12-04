@@ -201,6 +201,20 @@ scene_max_chars = 0
         self.assertTrue(any("篇幅统计" in item for item in result.warnings))
         self.assertTrue(any("场数超出项目上限" in item for item in result.errors))
 
+    def test_episode_rejects_too_few_scenes(self):
+        self.write("units/001-fixture/unit-config.toml", """schema_version = 1
+[unit.format]
+episode_min_scenes = 2
+episode_max_scenes = 4
+episode_max_chars = 1200
+""")
+        script = "---\\nstatus: DRAFT\\n---\\n### EP003-SC001 场景\\n人物：甲\\n动作。"
+        plan = "---\\nstatus: FINAL\\n---\\n### EP003-SC001 场景\\n"
+        self.write("units/001-fixture/scripts/EP003-draft.md", script)
+        self.write("units/001-fixture/outline/分集纲要/EP003-plan.md", plan)
+        result = validate_episode("001", "EP003", self.root)
+        self.assertTrue(any("场数低于项目下限" in item for item in result.errors))
+
     def test_episode_rejects_configured_character_limit(self):
         self.write("units/001-fixture/unit-config.toml", """schema_version = 1
 [unit.format]
