@@ -128,7 +128,7 @@ artifact = "reviews/EP007-杜头儿-P7审查报告.md"
 scope = "episode"
 
 [approval.EP001]
-status = "APPROVED"
+status = "REVIEW"
 artifact = "outline/分集纲要/EP001-客死异乡.md"
 scope = "episode"
 
