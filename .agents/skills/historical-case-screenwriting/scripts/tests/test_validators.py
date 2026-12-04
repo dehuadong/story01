@@ -208,7 +208,7 @@ episode_max_chars = 0
 
     def test_episode_accepts_ep01_scene_number_normalization(self):
         self.write("units/001-fixture/scripts/EP001-draft.md", "---\nstatus: REVIEW\n---\n### EP01-SC001 场景\n")
-        self.write("units/001-fixture/outline/分集纲要/EP001-plan.md", "---\nstatus: FINAL\n---\n### EP001-SC001 场景\n")
+        self.write("units/001-fixture/outline/分集纲要/EP001-plan.md", "---\nstatus: FINAL\n---\n### EP001-SC001 场景\n### EP001-SC002 场景\n")
         result = validate_episode("001", "EP001", self.root)
         self.assertTrue(result.ok, result.errors)
 
