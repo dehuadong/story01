@@ -1,7 +1,7 @@
 ---
 name: historical-case-screenwriting
 description: 基于司法史料、判案笔记和历史案例进行案件故事改编与剧本创作，涵盖 P0 文献取材、P1 原案拆解、P2 改编设计、P3 案件构建、P4 总纲设计、P5 章节细纲规划、P6 剧本创作、P7 审查修订及 Finalize 定稿归档。
-version: 2.9.0
+version: 2.10.0
 ---
 
 # Historical Case to Screenplay
@@ -48,7 +48,7 @@ version: 2.9.0
 | P4 | [references/P4-story-outline.md](references/P4-story-outline.md) |
 | P5 | [references/P5-episode-planning.md](references/P5-episode-planning.md) |
 | P6 | [references/P6-screenplay-drafting.md](references/P6-screenplay-drafting.md) |
-| P7 | [references/P7-script-review.md](references/P7-script-review.md) |
+| P7 | [references/P7-script-review.md](references/P7-script-review.md)；[剧本验收标准](references/script-acceptance-standard.md) |
 
 模板是结构起点，可按项目删并扩展，不得为填表编造事实。已有文件先读取并增量更新，不无故覆盖用户内容。项目初始化时复制 templates/project-config.toml 到项目的 project/project-config.toml；项目正文写入项目目录，不得修改技能包内模板原件。
 
@@ -87,9 +87,13 @@ version: 2.9.0
 - P5 不另建全剧结构文件。每份章节细纲单独确认后进入对应集 P6；单集确认不要求重复批准总纲，也不产生全剧结构总表。
 - 总纲尚未批准但工作已进入后续阶段时，不得每次开集都重复提出同一门禁。应在首次发现时汇总为一次“全局待确认事项”，明确缺项、影响和建议决策；用户选择暂缓时，记录暂缓范围与临时假设，后续按该决定继续，不重复追问，除非出现新的实质性冲突。
 - 只有发现下游内容与已批准总纲存在实质冲突，或用户要求改变全局故事时，才重新打开总纲并提出变更审批。单集细纲和剧本按各自产物审批。
-- P6 剧本按集创作；不得静默改变上游批准内容。发现上游问题先提出变更建议。
-- P7 审查默认只读；用户授权后直接修改剧本。授权范围、修改过程、修改前后、文件/场次清单和逐项处理状态不形成文档；Git 保存差异与历史。审查报告只保留当前仍存在的问题和当前审查结论，复审时覆盖更新，不保留已解决问题流水。复审通过不自动等于作者批准定稿。
+- P6 剧本按集创作；写作前建立必要事件兑现清单，完稿交接前逐项映射到正文场次和具体动作/对白；不得静默改变上游批准内容。发现上游缺项、冲突或容量不足先提出问题，不得通过省略必要剧情来满足规格。
+- P7 审查必须执行 references/script-acceptance-standard.md：先检查总纲/细纲的规划充分性，再逐项建立必要剧情兑现矩阵，随后审查案件逻辑、证据、人物边界、戏剧表现、连续性和制作规格。必须给出 PASS / CONDITIONAL / FAIL；必要事件缺失、擅改或未完成时不得 PASS，也不得降为 CONDITIONAL。审查默认只读；用户授权后直接修改剧本。授权范围、修改过程、修改前后、文件/场次清单和逐项处理状态不形成文档；Git 保存差异与历史。审查报告只保留当前仍存在的问题和当前审查结论，复审时覆盖更新，不保留已解决问题流水。复审通过不自动等于作者批准定稿。
 - 用户明确要求边写边调整时，可带临时假设继续，但必须标记状态和影响范围。
+
+## 剧本验收的强制原则
+
+剧本验收不是通读后的主观评价。P5 必须让必要事件、戏剧任务和容量预算可核验；P6 必须按已批准细纲逐项兑现；P7 必须以明确版本的总纲、章节细纲、案件底盘和制作配置为依据，形成逐项剧情兑现矩阵和分维度结论。不能用字数达标、场数符合、文字流畅、自动验证 PASS 或叙事信息台账检查代替完整验收。上游规划缺陷与正文执行缺陷必须分开报告。详细规则见 references/script-acceptance-standard.md。
 
 ## 剧本可表演性与下游拆解
 
