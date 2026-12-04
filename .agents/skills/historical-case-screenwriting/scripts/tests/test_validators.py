@@ -167,19 +167,38 @@ P5 = "IN_PROGRESS"
         result = validate_stage("001", "P5", self.root)
         self.assertTrue(any("outline/分集纲要" in x for x in result.errors))
 
-    def test_episode_missing_scene_fails(self):
-        self.write("units/001-fixture/scripts/EP003-draft.md", "---\nstatus: DRAFT\n---\n### EP03-SC001 场景\n")
-        self.write("units/001-fixture/outline/分集纲要/EP003-plan.md", "---\nstatus: FINAL\n---\n### EP003-SC001\n### EP003-SC002\n")
-        result = validate_episode("001", "EP003", self.root)
-        self.assertFalse(result.ok)
-        self.assertTrue(any("遗漏分集纲要场次" in x for x in result.errors))
-
-    def test_episode_outline_without_scene_plan_allows_creative_scene_design(self):
-        self.write("units/001-fixture/scripts/EP003-draft.md", "---\nstatus: DRAFT\n---\n### EP003-SC001 场景\n人物：甲\n动作。\n### EP003-SC002 场景\n人物：乙\n对白。\n")
-        self.write("units/001-fixture/outline/分集纲要/EP003-plan.md", "---\nstatus: APPROVED\n---\n# 本集剧情\n人物行动与因果变化。\n")
+    def test_episode_does_not_require_script_scene_ids_to_match_outline(self):
+        self.write("units/001-fixture/unit-config.toml", """schema_version = 1
+[unit.format]
+episode_min_scenes = 2
+episode_max_scenes = 4
+episode_max_chars = 0
+""")
+        self.write("units/001-fixture/scripts/EP003-draft.md", "---\\nstatus: DRAFT\\n---\\n### EP003-SC001 场景\\n人物：甲\\n动作。\\n### EP003-SC002 场景\\n人物：乙\\n对白。\\n")
+        self.write("units/001-fixture/outline/分集纲要/EP003-plan.md", "---\\nstatus: APPROVED\\n---\\n# 本集剧情\\n人物行动与因果变化。\\n### EP003-SC001 开场\\n事件与行动。\\n### EP003-SC002 冲突\\n阻力与变化。\\n### EP003-SC003 转折\\n新信息改变局面。\\n### EP003-SC004 收束\\n形成结果。\\n")
         result = validate_episode("001", "EP003", self.root)
         self.assertTrue(result.ok, result.errors)
-        self.assertFalse(any("扩展场次" in item or "遗漏分集纲要场次" in item for item in result.warnings + result.errors))
+        self.assertFalse(any("遗漏分集纲要场次" in item for item in result.warnings + result.errors))
+
+    def test_episode_outline_requires_scene_plan(self):
+        self.write("units/001-fixture/scripts/EP003-draft.md", "---\\nstatus: DRAFT\\n---\\n### EP003-SC001 场景\\n人物：甲\\n动作。\\n### EP003-SC002 场景\\n人物：乙\\n对白。\\n")
+        self.write("units/001-fixture/outline/分集纲要/EP003-plan.md", "---\\nstatus: APPROVED\\n---\\n# 本集剧情\\n人物行动与因果变化。\\n")
+        result = validate_episode("001", "EP003", self.root)
+        self.assertFalse(result.ok)
+        self.assertTrue(any("缺少逐场规划" in item for item in result.errors))
+
+    def test_episode_outline_scene_plan_must_obey_configured_range(self):
+        self.write("units/001-fixture/unit-config.toml", """schema_version = 1
+[unit.format]
+episode_min_scenes = 2
+episode_max_scenes = 4
+episode_max_chars = 0
+""")
+        self.write("units/001-fixture/scripts/EP003-draft.md", "---\\nstatus: DRAFT\\n---\\n### EP003-SC001 场景\\n人物：甲\\n动作。\\n### EP003-SC002 场景\\n人物：乙\\n对白。\\n")
+        self.write("units/001-fixture/outline/分集纲要/EP003-plan.md", "---\\nstatus: APPROVED\\n---\\n### EP003-SC001 开场\\n### EP003-SC002 冲突\\n### EP003-SC003 转折\\n### EP003-SC004 收束\\n### EP003-SC005 多余场\\n")
+        result = validate_episode("001", "EP003", self.root)
+        self.assertFalse(result.ok)
+        self.assertTrue(any("细纲规划场数超出项目上限" in item for item in result.errors))
 
     def test_episode_requires_approved_chapter_outline(self):
         self.write("units/001-fixture/scripts/EP003-draft.md", "---\nstatus: DRAFT\n---\n### EP003-SC001 场景\n")
