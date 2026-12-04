@@ -347,12 +347,25 @@ def validate_episode(unit: str, episode: str, root: Path = ROOT) -> Result:
                 result.errors.append("剧本无可识别场次标题")
             if len(set(scenes)) != len(scenes):
                 result.errors.append("剧本场次编号重复")
-            missing = [item for item in dict.fromkeys(planned) if item not in scenes]
-            if missing:
-                result.errors.append("剧本遗漏分集纲要场次：" + ", ".join(missing))
-            extras = [item for item in scenes if item not in planned]
-            if extras:
-                result.warnings.append("剧本存在分集纲要未列出的扩展场次：" + ", ".join(extras) + "；需人工核对是否合理")
+            # P5 必须提供逐场规划；正文不要求逐场编号或场面边界与细纲机械一一对应。
+            if not planned:
+                result.errors.append("分集纲要缺少逐场规划：每集必须明确规划 2—4 场")
+            config_path = base / "unit-config.toml"
+            fmt = load_toml(config_path).get("unit", {}).get("format", {}) if config_path.is_file() else {}
+            plan_min = fmt.get("episode_min_scenes", 2) or 2
+            plan_max = fmt.get("episode_max_scenes", 4) or 4
+            if planned and len(set(planned)) != len(planned):
+                result.errors.append("分集纲要场次编号重复")
+            if planned and len(planned) < plan_min:
+                result.errors.append(f"细纲规划场数低于项目下限：{len(planned)} < {plan_min}")
+            if planned and len(planned) > plan_max:
+                result.errors.append(f"细纲规划场数超出项目上限：{len(planned)} > {plan_max}")
+            if planned and scenes and len(planned) != len(scenes):
+                result.warnings.append(
+                    f"正文实际场数（{len(scenes)}）与细纲规划场数（{len(planned)}）不同；"
+                    "需人工确认是否仍完整落实各场关键剧情与推进功能"
+                )
+            # 不比较细纲与正文的场次编号/边界；正文按自己的戏剧表达落实已确认的关键剧情。
             status_match = re.search(r"^status:\s*(\w+)", script, re.M) or re.search(r"^-\s*状态：\s*(DRAFT|REVIEW|APPROVED|FINAL|SUPERSEDED)", script, re.M)
             status = status_match.group(1) if status_match else None
             if status not in {"DRAFT", "REVIEW", "APPROVED", "FINAL", "SUPERSEDED"}:
