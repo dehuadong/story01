@@ -341,28 +341,49 @@ def validate_episode(unit: str, episode: str, root: Path = ROOT) -> Result:
         if len(scripts) == 1 and len(plans) == 1:
             script, plan = read_text(scripts[0]), read_text(plans[0])
             scene_pattern = re.compile(r"^#{2,3}\s+(EP\d+-SC\d+)", re.M)
+            # 正文仍按剧本场次标题统计；细纲只识别场次分段标记，不要求标题或编号。
+            plan_scene_pattern = re.compile(
+                r"^[ \t]*(?:#{2,3}\s+(EP\d+-SC\d+)[^\r\n]*|(?:\*\*)?(第[一二三四五六七八九十百零〇\d]+场|场次[一二三四五六七八九十百零〇\d]+)(?:\*\*)?\s*[:：]?)\s*$",
+                re.M,
+            )
             scenes = [canonical_scene(m.group(1)) for m in scene_pattern.finditer(script)]
-            planned = [canonical_scene(m.group(1)) for m in scene_pattern.finditer(plan)]
+            plan_matches = list(plan_scene_pattern.finditer(plan))
+            planned = [canonical_scene(m.group(1)) for m in plan_matches if m.group(1)]
             if not scenes:
                 result.errors.append("剧本无可识别场次标题")
             if len(set(scenes)) != len(scenes):
                 result.errors.append("剧本场次编号重复")
             # P5 必须提供逐场规划；正文不要求逐场编号或场面边界与细纲机械一一对应。
-            if not planned:
-                result.errors.append("分集纲要缺少逐场规划：每集必须明确规划 2—4 场")
+            if not plan_matches:
+                result.errors.append("分集纲要缺少清晰的逐场分段：每集必须明确规划 2—4 场")
+            else:
+                # 场次标题之后必须有实际规划内容；空标题或只有未填写的模板字段不能算作完成规划。
+                for index, match in enumerate(plan_matches):
+                    end = plan_matches[index + 1].start() if index + 1 < len(plan_matches) else len(plan)
+                    scene_body = plan[match.end():end]
+                    scene_body = re.sub(r"^\s*[-*]\s*\*\*[^*]+\*\*：\s*$", "", scene_body, flags=re.M)
+                    scene_body = re.sub(r"^\s*[-*]\s*\*\*[^*]+\*\*:\s*$", "", scene_body, flags=re.M)
+                    scene_body = re.sub(r"^\s*>.*$", "", scene_body, flags=re.M)
+                    scene_body = re.sub(r"^\s*[-*]\s*$", "", scene_body, flags=re.M)
+                    if not re.sub(r"[\s#>*_|：:—-]", "", scene_body):
+                        scene_label = match.group(1) or match.group(2) or "该场"
+                        result.errors.append(
+                            f"{canonical_scene(scene_label)} 缺少具体剧情规划内容；"
+                            "每场至少应说明实际事件或人物行动，不能只有分段标记/空白模板字段"
+                        )
             config_path = base / "unit-config.toml"
             fmt = load_toml(config_path).get("unit", {}).get("format", {}) if config_path.is_file() else {}
             plan_min = fmt.get("episode_min_scenes", 2) or 2
             plan_max = fmt.get("episode_max_scenes", 4) or 4
-            if planned and len(set(planned)) != len(planned):
+            if len(plan_matches) and planned and len(set(planned)) != len(planned):
                 result.errors.append("分集纲要场次编号重复")
-            if planned and len(planned) < plan_min:
-                result.errors.append(f"细纲规划场数低于项目下限：{len(planned)} < {plan_min}")
-            if planned and len(planned) > plan_max:
-                result.errors.append(f"细纲规划场数超出项目上限：{len(planned)} > {plan_max}")
-            if planned and scenes and len(planned) != len(scenes):
+            if plan_matches and len(plan_matches) < plan_min:
+                result.errors.append(f"细纲规划场数低于项目下限：{len(plan_matches)} < {plan_min}")
+            if plan_matches and len(plan_matches) > plan_max:
+                result.errors.append(f"细纲规划场数超出项目上限：{len(plan_matches)} > {plan_max}")
+            if plan_matches and scenes and len(plan_matches) != len(scenes):
                 result.warnings.append(
-                    f"正文实际场数（{len(scenes)}）与细纲规划场数（{len(planned)}）不同；"
+                    f"正文实际场数（{len(scenes)}）与细纲规划场数（{len(plan_matches)}）不同；"
                     "需人工确认是否仍完整落实各场关键剧情与推进功能"
                 )
             # 不比较细纲与正文的场次编号/边界；正文按自己的戏剧表达落实已确认的关键剧情。
