@@ -347,12 +347,14 @@ def validate_episode(unit: str, episode: str, root: Path = ROOT) -> Result:
                 result.errors.append("剧本无可识别场次标题")
             if len(set(scenes)) != len(scenes):
                 result.errors.append("剧本场次编号重复")
-            missing = [item for item in dict.fromkeys(planned) if item not in scenes]
-            if missing:
-                result.errors.append("剧本遗漏分集纲要场次：" + ", ".join(missing))
-            extras = [item for item in scenes if item not in planned]
-            if extras:
-                result.warnings.append("剧本存在分集纲要未列出的扩展场次：" + ", ".join(extras) + "；需人工核对是否合理")
+            # 兼容旧版逐场细纲；新细纲可只写完整剧情，由 P6 自主决定分场。
+            if planned:
+                missing = [item for item in dict.fromkeys(planned) if item not in scenes]
+                if missing:
+                    result.errors.append("剧本遗漏分集纲要场次：" + ", ".join(missing))
+                extras = [item for item in scenes if item not in planned]
+                if extras:
+                    result.warnings.append("剧本存在分集纲要未列出的扩展场次：" + ", ".join(extras) + "；需人工核对是否合理")
             status_match = re.search(r"^status:\s*(\w+)", script, re.M) or re.search(r"^-\s*状态：\s*(DRAFT|REVIEW|APPROVED|FINAL|SUPERSEDED)", script, re.M)
             status = status_match.group(1) if status_match else None
             if status not in {"DRAFT", "REVIEW", "APPROVED", "FINAL", "SUPERSEDED"}:
