@@ -61,7 +61,7 @@ status = "REVIEW"
 artifact = "reviews/EP004-第四集剧本审查.md"
 
 [approval.EP004]
-status = "FINAL"
+status = "PENDING"
 artifact = "scripts/EP004-验尸-剧本.md"
 scope = "episode"
 
@@ -88,7 +88,7 @@ artifact = "outline/分集纲要/EP005-旧簿.md"
 scope = "episode"
 
 [approval.EP005_P6]
-status = "FINAL"
+status = "PENDING"
 artifact = "scripts/EP005-旧簿-剧本.md"
 scope = "episode"
 
@@ -103,7 +103,7 @@ artifact = "outline/分集纲要/EP006-少了一包.md"
 scope = "episode"
 
 [approval.EP006_P6]
-status = "FINAL"
+status = "PENDING"
 artifact = "scripts/EP006-少了一包-剧本.md"
 scope = "episode"
 
@@ -118,7 +118,7 @@ artifact = "outline/分集纲要/EP007-杜头儿.md"
 scope = "episode"
 
 [approval.EP007_P6]
-status = "FINAL"
+status = "PENDING"
 artifact = "scripts/EP007-杜头儿-剧本.md"
 scope = "episode"
 
@@ -145,4 +145,19 @@ scope = "episode"
 [approval.EP004_outline]
 status = "APPROVED"
 artifact = "outline/分集纲要/EP004-验尸.md"
+scope = "episode"
+
+[approval.EP001_P6]
+status = "PENDING"
+artifact = "scripts/EP001-客死异乡.md"
+scope = "episode"
+
+[approval.EP002_P6]
+status = "PENDING"
+artifact = "scripts/EP002-少了一箱-剧本.md"
+scope = "episode"
+
+[approval.EP003_P6]
+status = "PENDING"
+artifact = "scripts/EP003-一把钥匙-剧本.md"
 scope = "episode"
