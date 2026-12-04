@@ -360,6 +360,11 @@ def validate_episode(unit: str, episode: str, root: Path = ROOT) -> Result:
                 result.errors.append(f"细纲规划场数低于项目下限：{len(planned)} < {plan_min}")
             if planned and len(planned) > plan_max:
                 result.errors.append(f"细纲规划场数超出项目上限：{len(planned)} > {plan_max}")
+            if planned and scenes and len(planned) != len(scenes):
+                result.warnings.append(
+                    f"正文实际场数（{len(scenes)}）与细纲规划场数（{len(planned)}）不同；"
+                    "需人工确认是否仍完整落实各场关键剧情与推进功能"
+                )
             # 不比较细纲与正文的场次编号/边界；正文按自己的戏剧表达落实已确认的关键剧情。
             status_match = re.search(r"^status:\s*(\w+)", script, re.M) or re.search(r"^-\s*状态：\s*(DRAFT|REVIEW|APPROVED|FINAL|SUPERSEDED)", script, re.M)
             status = status_match.group(1) if status_match else None
