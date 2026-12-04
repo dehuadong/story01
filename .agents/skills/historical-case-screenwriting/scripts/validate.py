@@ -373,6 +373,7 @@ def validate_episode(unit: str, episode: str, root: Path = ROOT) -> Result:
             total_chars = sum(chars for _, chars in scene_counts)
             config_path = base / "unit-config.toml"
             fmt = load_toml(config_path).get("unit", {}).get("format", {}) if config_path.is_file() else {}
+            min_scenes = fmt.get("episode_min_scenes", 0) or 0
             max_scenes = fmt.get("episode_max_scenes", 0) or 0
             max_chars = fmt.get("episode_max_chars", 0) or 0
             max_scene_chars = fmt.get("scene_max_chars", 0) or 0
@@ -380,6 +381,8 @@ def validate_episode(unit: str, episode: str, root: Path = ROOT) -> Result:
                 f"篇幅统计：{len(scene_counts)} 场，正文约 {total_chars} 字符；"
                 + "；".join(f"{name} {chars} 字符" for name, chars in scene_counts)
             )
+            if min_scenes and len(scene_counts) < min_scenes:
+                result.errors.append(f"场数低于项目下限：{len(scene_counts)} < {min_scenes}")
             if max_scenes and len(scene_counts) > max_scenes:
                 result.errors.append(f"场数超出项目上限：{len(scene_counts)} > {max_scenes}")
             if max_chars and total_chars > max_chars:
