@@ -174,6 +174,13 @@ P5 = "IN_PROGRESS"
         self.assertFalse(result.ok)
         self.assertTrue(any("遗漏分集纲要场次" in x for x in result.errors))
 
+    def test_episode_outline_without_scene_plan_allows_creative_scene_design(self):
+        self.write("units/001-fixture/scripts/EP003-draft.md", "---\nstatus: DRAFT\n---\n### EP003-SC001 场景\n人物：甲\n动作。\n### EP003-SC002 场景\n人物：乙\n对白。\n")
+        self.write("units/001-fixture/outline/分集纲要/EP003-plan.md", "---\nstatus: APPROVED\n---\n# 本集剧情\n人物行动与因果变化。\n")
+        result = validate_episode("001", "EP003", self.root)
+        self.assertTrue(result.ok, result.errors)
+        self.assertFalse(any("扩展场次" in item or "遗漏分集纲要场次" in item for item in result.warnings + result.errors))
+
     def test_episode_requires_approved_chapter_outline(self):
         self.write("units/001-fixture/scripts/EP003-draft.md", "---\nstatus: DRAFT\n---\n### EP003-SC001 场景\n")
         self.write("units/001-fixture/outline/分集纲要/EP003-plan.md", "---\nstatus: DRAFT\n---\n### EP003-SC001\n")
