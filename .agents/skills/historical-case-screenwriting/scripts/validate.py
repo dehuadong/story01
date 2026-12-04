@@ -350,6 +350,21 @@ def validate_episode(unit: str, episode: str, root: Path = ROOT) -> Result:
             # P5 必须提供逐场规划；正文不要求逐场编号或场面边界与细纲机械一一对应。
             if not planned:
                 result.errors.append("分集纲要缺少逐场规划：每集必须明确规划 2—4 场")
+            else:
+                # 场次标题之后必须有实际规划内容；空标题或只有未填写的模板字段不能算作完成规划。
+                plan_matches = list(scene_pattern.finditer(plan))
+                for index, match in enumerate(plan_matches):
+                    end = plan_matches[index + 1].start() if index + 1 < len(plan_matches) else len(plan)
+                    scene_body = plan[match.end():end]
+                    scene_body = re.sub(r"^\s*[-*]\s*\*\*[^*]+\*\*：\s*$", "", scene_body, flags=re.M)
+                    scene_body = re.sub(r"^\s*[-*]\s*\*\*[^*]+\*\*:\s*$", "", scene_body, flags=re.M)
+                    scene_body = re.sub(r"^\s*>.*$", "", scene_body, flags=re.M)
+                    scene_body = re.sub(r"^\s*[-*]\s*$", "", scene_body, flags=re.M)
+                    if not re.sub(r"[\s#>*_|：:—-]", "", scene_body):
+                        result.errors.append(
+                            f"{canonical_scene(match.group(1))} 缺少具体剧情规划内容；"
+                            "每场至少应说明实际事件或人物行动，不能只有标题/空白模板字段"
+                        )
             config_path = base / "unit-config.toml"
             fmt = load_toml(config_path).get("unit", {}).get("format", {}) if config_path.is_file() else {}
             plan_min = fmt.get("episode_min_scenes", 2) or 2
